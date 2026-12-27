@@ -71,10 +71,7 @@ fn length_and_its_square() {
 
 #[test]
 fn unit_keeps_the_direction_and_has_length_one() {
-    assert_eq!(
-        Vec3::new(0.0, 3.0, -4.0).unit(),
-        Vec3::new(0.0, 0.6, -0.8)
-    );
+    assert_eq!(Vec3::new(0.0, 3.0, -4.0).unit(), Vec3::new(0.0, 0.6, -0.8));
 }
 
 #[test]
