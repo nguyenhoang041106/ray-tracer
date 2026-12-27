@@ -10,7 +10,7 @@ use std::{env, fs};
 const SETTINGS: Settings = Settings {
     width: 960,
     height: 540,
-    samples: 200,
+    samples: 100,
     bounces: 50,
     seed: 1,
 };

@@ -208,9 +208,15 @@ fn the_formula_for_mirrored_light_gives_the_known_values() {
 }
 
 #[test]
-#[should_panic(expected = "between 0 and 1")]
-fn a_matt_surface_cannot_give_back_more_light_than_it_gets() {
-    Material::matt(Vec3::new(0.5, 1.1, 0.5));
+fn every_part_of_a_colour_is_checked() {
+    for color in [
+        Vec3::new(1.1, 0.5, 0.5),
+        Vec3::new(0.5, 1.1, 0.5),
+        Vec3::new(0.5, 0.5, 1.1),
+        Vec3::new(0.5, 0.5, f64::NAN),
+    ] {
+        assert!(std::panic::catch_unwind(|| Material::matt(color)).is_err());
+    }
 }
 
 #[test]
