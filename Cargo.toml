@@ -8,3 +8,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+
+# Tests trace many rays, which is slow without optimisation.
+[profile.dev]
+opt-level = 3
