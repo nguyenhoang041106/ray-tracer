@@ -1,5 +1,6 @@
 //! A shape made of a material, and where a ray meets it.
 
+use crate::bounds::Bounds;
 use crate::material::Material;
 use crate::ray::Ray;
 use crate::shapes::Shape;
@@ -33,17 +34,32 @@ impl Object {
         }
     }
 
+    /// A box around it, or none if it has no end.
+    pub fn bounds(&self) -> Option<Bounds> {
+        self.shape.bounds()
+    }
+
     /// The first place between `t_min` and `t_max` where the ray meets the
     /// surface, if there is one.
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
-        let (t, outward) = self.shape.hit(ray, t_min, t_max)?;
+        let (t, outward) = self.first_crossing(ray, t_min, t_max)?;
+        Some(self.hit_at(ray, t, outward))
+    }
+
+    /// The same, but only how far away it is and which way is out.
+    pub fn first_crossing(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
+        self.shape.hit(ray, t_min, t_max)
+    }
+
+    /// All about a crossing that `first_crossing` found.
+    pub fn hit_at(&self, ray: Ray, t: f64, outward: Vec3) -> Hit {
         let front_face = outward.dot(ray.direction) <= 0.0;
-        Some(Hit {
+        Hit {
             t,
             point: ray.at(t),
             normal: if front_face { outward } else { -outward },
             front_face,
             material: self.material,
-        })
+        }
     }
 }

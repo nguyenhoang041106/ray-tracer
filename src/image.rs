@@ -1,6 +1,8 @@
 //! A finished picture, still as amounts of light.
 
 use crate::vec3::Color;
+use std::sync::Mutex;
+use std::thread;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Image {
@@ -11,23 +13,36 @@ pub struct Image {
 }
 
 impl Image {
-    /// Asks `color_at` for every pixel by column and row, from the top left.
-    /// Panics if there are none.
+    /// Asks `color_at` for every pixel by column and row. That many threads
+    /// ask at the same time, each for one row after another. Panics if there
+    /// are no pixels or no threads.
     pub fn from_fn(
         width: usize,
         height: usize,
-        mut color_at: impl FnMut(usize, usize) -> Color,
+        threads: usize,
+        color_at: impl Fn(usize, usize) -> Color + Sync,
     ) -> Image {
         assert!(
             width > 0 && height > 0,
             "a picture needs at least one pixel, not {width} by {height}"
         );
-        let mut pixels = Vec::with_capacity(width * height);
-        for y in 0..height {
-            for x in 0..width {
-                pixels.push(color_at(x, y));
+        assert!(threads > 0, "a picture needs at least one thread");
+        let mut pixels = vec![Color::ZERO; width * height];
+        // Rows take different times, so a thread takes the next one whenever
+        // it is done with one.
+        let rows = Mutex::new(pixels.chunks_mut(width).enumerate());
+        let next_row = || rows.lock().unwrap().next();
+        thread::scope(|scope| {
+            for _ in 0..threads.min(height) {
+                scope.spawn(|| {
+                    while let Some((y, row)) = next_row() {
+                        for (x, pixel) in row.iter_mut().enumerate() {
+                            *pixel = color_at(x, y);
+                        }
+                    }
+                });
             }
-        }
+        });
         Image {
             width,
             height,

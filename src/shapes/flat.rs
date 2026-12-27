@@ -2,6 +2,7 @@
 //! They have no thickness, so glass makes no sense for them. The side they
 //! call "out" is the one that the direction across them points to.
 
+use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -21,6 +22,10 @@ impl Plane {
             point,
             normal: normal.unit(),
         }
+    }
+
+    pub fn bounds(&self) -> Option<Bounds> {
+        None
     }
 
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
@@ -50,6 +55,10 @@ impl Quad {
         }
     }
 
+    pub fn bounds(&self) -> Option<Bounds> {
+        Some(Bounds::around(self.corners))
+    }
+
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
         let hit = self.plane.hit(ray, t_min, t_max)?;
         passes_between(ray, &self.corners).then_some(hit)
@@ -69,6 +78,10 @@ impl Triangle {
             plane: Plane::new(a, across(b - a, c - a)),
             corners: [a, b, c],
         }
+    }
+
+    pub fn bounds(&self) -> Option<Bounds> {
+        Some(Bounds::around(self.corners))
     }
 
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {

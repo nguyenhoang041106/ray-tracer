@@ -28,13 +28,13 @@ impl<F: Copy> Span<F> {
     }
 
     /// The first end between `t_min` and `t_max`, and whether the ray goes
-    /// in there.
-    pub fn first(&self, t_min: f64, t_max: f64) -> Option<(f64, F, bool)> {
+    /// in there. The ends are counted from `start` on the ray.
+    pub fn first(&self, start: f64, t_min: f64, t_max: f64) -> Option<(f64, F, bool)> {
         if self.enter.0 > self.leave.0 {
             return None;
         }
-        let going_in = self.enter.0 > t_min;
+        let going_in = start + self.enter.0 > t_min;
         let (t, face) = if going_in { self.enter } else { self.leave };
-        (t_min < t && t < t_max).then_some((t, face, going_in))
+        (t_min < start + t && start + t < t_max).then_some((t, face, going_in))
     }
 }

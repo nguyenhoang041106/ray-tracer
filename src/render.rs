@@ -19,6 +19,9 @@ pub struct Settings {
     pub bounces: u32,
     /// Another seed gives other noise; the same one gives the same picture.
     pub seed: u64,
+    /// How many threads share the work. It makes no difference to the
+    /// picture.
+    pub threads: usize,
 }
 
 impl Settings {
@@ -80,7 +83,7 @@ pub fn render(world: &World, camera: &Camera, settings: &Settings) -> Image {
         settings.samples > 0,
         "a picture needs at least one sample per pixel"
     );
-    Image::from_fn(settings.width, settings.height, |x, y| {
+    Image::from_fn(settings.width, settings.height, settings.threads, |x, y| {
         render_pixel(world, camera, settings, x, y)
     })
 }

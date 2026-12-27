@@ -1,6 +1,6 @@
 [package]
 name = "ray-tracer"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.85"
 description = "A ray tracer that renders scenes to image files"
@@ -12,3 +12,8 @@ publish = false
 # Tests trace many rays, which is slow without optimisation.
 [profile.dev]
 opt-level = 3
+
+[profile.release]
+# Takes longer to build, and makes pictures about a tenth faster.
+codegen-units = 1
+lto = true

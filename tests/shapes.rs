@@ -376,3 +376,98 @@ fn shapes_that_make_no_sense_are_refused() {
         assert!(std::panic::catch_unwind(make).is_err(), "number {number}");
     }
 }
+
+// The box around a shape
+
+/// Where two things touch, this decides which one a ray meets.
+#[test]
+fn a_hit_exactly_at_an_end_of_the_range_does_not_count() {
+    let corner = v(-1.0, -0.3, 0.2);
+    let shapes: [Shape; 7] = [
+        Sphere::new(v(0.1, 0.2, 0.0), 0.9).into(),
+        Plane::new(v(0.0, -0.4, 0.0), v(0.2, 1.0, 0.1)).into(),
+        Quad::new(corner, v(2.0, 0.1, 0.0), v(0.3, 1.0, 0.4)).into(),
+        Triangle::new(corner, v(1.5, 0.0, 0.3), v(0.0, 1.4, -0.2)).into(),
+        Block::new(v(0.1, 0.0, 0.2), v(1.1, 0.7, 0.9))
+            .turned(v(1.0, 2.0, 0.5), 40.0)
+            .into(),
+        Cone::cylinder(v(0.1, -0.7, 0.0), v(0.3, 0.6, 0.2), 0.7).into(),
+        Cone::new(v(0.0, 0.0, 0.0), v(0.0, 0.8, 0.0), 0.8, 0.3).into(),
+    ];
+    let mut rng = Rng::new(12);
+    for shape in shapes {
+        let mut hits = 0;
+        for _ in 0..5_000 {
+            let origin = rng.unit_vector() * 3.0;
+            let ray = Ray::new(origin, rng.unit_vector() * 0.8 - origin);
+            let Some((t, _)) = shape.hit(ray, 0.0, INF) else {
+                continue;
+            };
+            hits += 1;
+            assert_eq!(shape.hit(ray, 0.0, t), None, "{shape:?} {ray:?}");
+            assert!(
+                shape
+                    .hit(ray, 0.0, f64::from_bits(t.to_bits() + 1))
+                    .is_some()
+            );
+            if let Some((next, _)) = shape.hit(ray, t, INF) {
+                assert!(next > t, "{shape:?} {ray:?}");
+            }
+        }
+        assert!(hits > 1_000, "{shape:?} was hit {hits} times");
+    }
+}
+
+#[test]
+fn the_box_around_a_shape_is_known() {
+    let half = 0.5f64.sqrt();
+    let cases: [(Shape, Vec3, Vec3); 7] = [
+        (
+            Sphere::new(v(1.0, 2.0, 3.0), 0.5).into(),
+            v(0.5, 1.5, 2.5),
+            v(1.5, 2.5, 3.5),
+        ),
+        (
+            Quad::new(v(1.0, 1.0, 1.0), v(2.0, 0.0, -1.0), v(-3.0, 1.0, 0.0)).into(),
+            v(-2.0, 1.0, 0.0),
+            v(3.0, 2.0, 1.0),
+        ),
+        (
+            Triangle::new(v(0.0, 5.0, 1.0), v(1.0, 2.0, -1.0), v(-1.0, 3.0, 0.0)).into(),
+            v(-1.0, 2.0, -1.0),
+            v(1.0, 5.0, 1.0),
+        ),
+        (
+            Block::new(v(1.0, 2.0, 3.0), v(2.0, 4.0, 6.0)).into(),
+            Vec3::ZERO,
+            v(2.0, 4.0, 6.0),
+        ),
+        (
+            Block::new(Vec3::ZERO, v(2.0, 2.0, 1.0))
+                .turned(Z, 45.0)
+                .into(),
+            v(-2.0 * half, -2.0 * half, -0.5),
+            v(2.0 * half, 2.0 * half, 0.5),
+        ),
+        (
+            Cone::new(Vec3::ZERO, v(0.0, 2.0, 0.0), 1.0, 3.0).into(),
+            v(-3.0, 0.0, -3.0),
+            v(3.0, 2.0, 3.0),
+        ),
+        (
+            Cone::new(Vec3::ZERO, v(4.0, 4.0, 0.0), 1.0, 0.0).into(),
+            v(-half, -half, -1.0),
+            v(4.0, 4.0, 1.0),
+        ),
+    ];
+    for (shape, low, high) in cases {
+        let bounds = shape.bounds().unwrap();
+        assert!((bounds.low - low).length() < 1e-12, "{shape:?} {bounds:?}");
+        assert!(
+            (bounds.high - high).length() < 1e-12,
+            "{shape:?} {bounds:?}"
+        );
+    }
+    let endless: Shape = Plane::new(Vec3::ZERO, Y).into();
+    assert_eq!(endless.bounds(), None);
+}

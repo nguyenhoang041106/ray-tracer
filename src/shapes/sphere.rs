@@ -1,5 +1,6 @@
 //! Spheres.
 
+use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -17,6 +18,11 @@ impl Sphere {
             "the radius of a sphere must be above zero, not {radius}"
         );
         Sphere { center, radius }
+    }
+
+    pub fn bounds(&self) -> Option<Bounds> {
+        let reach = Vec3::new(self.radius, self.radius, self.radius);
+        Some(Bounds::reaching(self.center, reach))
     }
 
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {

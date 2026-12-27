@@ -20,6 +20,7 @@ const SMALL: Settings = Settings {
     samples: 4,
     bounces: 10,
     seed: 1,
+    threads: 1,
 };
 
 /// Sends every ray one way only, so that a test knows what to expect.
@@ -67,13 +68,12 @@ fn look(world: &World, ray: Ray, bounces: u32, rays: u32) -> Color {
 
 /// Spheres in a sky that is equally bright everywhere.
 fn in_even_light(objects: Vec<Object>) -> World {
-    World {
-        objects,
-        sky: Sky {
-            below: WHITE,
-            above: WHITE,
-        },
-    }
+    let mut world = World::new(objects);
+    world.sky = Sky {
+        below: WHITE,
+        above: WHITE,
+    };
+    world
 }
 
 #[test]
@@ -217,6 +217,7 @@ fn a_pixel_is_the_average_over_its_whole_area() {
         samples: 20_000,
         bounces: 10,
         seed: 5,
+        threads: 1,
     };
     let image = render(&world, &camera, &settings);
     for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
@@ -307,6 +308,7 @@ fn neighbours_do_not_share_their_random_numbers() {
         samples: 1,
         bounces: 10,
         seed: 1,
+        threads: 1,
     };
     let image = render(&World::default(), &camera(1.0, 0.01), &settings);
     let step = |y| image.pixel(0, y + 1).x - image.pixel(0, y).x;
@@ -372,5 +374,15 @@ fn pictures_with_different_seeds_share_no_random_numbers() {
                 assert!(seen.insert(settings.pixel_seed(x, y)), "{seed} {x} {y}");
             }
         }
+    }
+}
+
+#[test]
+fn the_number_of_threads_does_not_change_the_picture() {
+    let (world, camera) = (sample::world(), Camera::new(&sample::view(), 16.0 / 9.0));
+    let picture = |threads| render(&world, &camera, &Settings { threads, ..SMALL });
+    let expected = picture(1);
+    for threads in [2, 5, 100] {
+        assert_eq!(picture(threads), expected);
     }
 }

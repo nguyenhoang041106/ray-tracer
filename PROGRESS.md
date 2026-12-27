@@ -5,8 +5,21 @@
 | 1 | Vectors, rays, camera, spheres, smooth edges, PNG and PPM | done |
 | 2 | Materials: matt, metal, glass, with reflection and refraction | done |
 | 3 | More shapes, a camera to place, blur by distance | done |
-| 4 | Speed: a tree of boxes around the shapes, several threads | not started |
+| 4 | Speed: a tree of boxes around the shapes, several threads | done |
 | 5 | Lights, textures, scene files, final review | not started |
+
+## State after batch 4
+
+- Version 0.4.0. 150 tests pass, and Clippy has no remarks.
+- The sample scene, 960 by 540 pixels with 100 rays each, takes about 5 seconds on the 4 cores of the build computer; version 0.3.0 took 38. On one core it takes 19. With 500 rays it takes about 24 seconds; before it was 192.
+- The sample has only 17 things, so nearly all of that comes from the four cores and from less work for each try. The tree pays off with many things: a field of 10,000 is drawn about 280 times as fast as by trying them one by one, and 100,000 take only a fifth longer than 10,000. Making the tree takes 0.03 seconds for 10,000 things and 0.6 for 100,000.
+- The picture stays the same, bit for bit. With 500 rays, about 260 million in all, the tree gives exactly what trying everything one by one gives, and one thread gives the same as four.
+- That comparison found a flaw from batch 3, fixed now. A cone could report a hit exactly at the limit that it was given, so where a cone stands on the floor, a ray now and then hit the cone although the floor came first in the list. It changed one pixel of the sample with 500 rays, by one step of 256.
+- 379 deliberate mistakes were put into the code that changed. 22 did not compile and the tests noticed 295. Of the other 62, 20 showed gaps in the tests, which are closed now; 42 change only speed, tolerances or exact ties.
+
+What is simplified, on purpose:
+
+- Hits on flat shapes get imprecise when they are more than about a million times as far away as they are large, such as a tile of 1 mm from 1 km. That is the price for leaving no gaps between triangles that share a side.
 
 ## State after batch 3
 

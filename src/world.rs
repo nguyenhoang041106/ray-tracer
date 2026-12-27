@@ -2,6 +2,7 @@
 
 use crate::object::{Hit, Object};
 use crate::ray::Ray;
+use crate::tree::Tree;
 use crate::vec3::{Color, Vec3};
 
 /// The light that comes from everywhere around the scene. It fades from one
@@ -32,7 +33,7 @@ impl Sky {
 
 #[derive(Clone, Debug, Default)]
 pub struct World {
-    pub objects: Vec<Object>,
+    objects: Tree,
     pub sky: Sky,
 }
 
@@ -40,18 +41,14 @@ impl World {
     /// Under the usual sky.
     pub fn new(objects: Vec<Object>) -> World {
         World {
-            objects,
+            objects: Tree::new(objects),
             sky: Sky::default(),
         }
     }
 
-    /// The first thing that the ray meets between `t_min` and `t_max`.
+    /// The first thing that the ray meets between `t_min` and `t_max`. Where
+    /// two meet it in the same place, the one that was first in the list.
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
-        let mut nearest: Option<Hit> = None;
-        for object in &self.objects {
-            let limit = nearest.map_or(t_max, |hit| hit.t);
-            nearest = object.hit(ray, t_min, limit).or(nearest);
-        }
-        nearest
+        self.objects.hit(ray, t_min, t_max)
     }
 }

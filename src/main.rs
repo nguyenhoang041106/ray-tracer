@@ -2,10 +2,11 @@ use ray_tracer::camera::Camera;
 use ray_tracer::output::Format;
 use ray_tracer::render::{Settings, render};
 use ray_tracer::sample;
+use std::num::NonZero;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
-use std::{env, fs};
+use std::{env, fs, thread};
 
 const SETTINGS: Settings = Settings {
     width: 960,
@@ -13,6 +14,7 @@ const SETTINGS: Settings = Settings {
     samples: 100,
     bounces: 50,
     seed: 1,
+    threads: 1,
 };
 
 fn main() -> ExitCode {
@@ -40,8 +42,10 @@ fn run(arguments: &[PathBuf]) -> Result<String, String> {
         }
     };
     let format = Format::from_path(path)?;
+    let threads = thread::available_parallelism().map_or(1, NonZero::get);
     let settings = Settings {
         samples,
+        threads,
         ..SETTINGS
     };
 
@@ -56,7 +60,7 @@ fn run(arguments: &[PathBuf]) -> Result<String, String> {
     fs::write(path, format.encode(&image))
         .map_err(|error| format!("could not write {}: {error}", path.display()))?;
     Ok(format!(
-        "{}: {} by {} pixels, {samples} rays each, {seconds:.1} seconds",
+        "{}: {} by {} pixels, {samples} rays each, {seconds:.1} seconds, threads: {threads}",
         path.display(),
         image.width(),
         image.height(),

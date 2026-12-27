@@ -52,6 +52,29 @@ impl Vec3 {
         self - normal * (2.0 * self.dot(normal))
     }
 
+    /// The number for one axis: 0 for x, 1 for y, 2 for z.
+    pub fn along(self, axis: usize) -> f64 {
+        [self.x, self.y, self.z][axis]
+    }
+
+    /// The smaller number for each axis.
+    pub fn min(self, other: Vec3) -> Vec3 {
+        Vec3::new(
+            self.x.min(other.x),
+            self.y.min(other.y),
+            self.z.min(other.z),
+        )
+    }
+
+    /// The larger number for each axis.
+    pub fn max(self, other: Vec3) -> Vec3 {
+        Vec3::new(
+            self.x.max(other.x),
+            self.y.max(other.y),
+            self.z.max(other.z),
+        )
+    }
+
     /// A mix of the two: `self` at 0, `other` at 1.
     pub fn lerp(self, other: Vec3, t: f64) -> Vec3 {
         self * (1.0 - t) + other * t

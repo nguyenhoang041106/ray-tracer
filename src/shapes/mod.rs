@@ -15,6 +15,7 @@ pub use cone::Cone;
 pub use flat::{Plane, Quad, Triangle};
 pub use sphere::Sphere;
 
+use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -27,6 +28,13 @@ macro_rules! shapes {
         }
 
         impl Shape {
+            /// The smallest upright box around it, or none if it has no end.
+            pub fn bounds(&self) -> Option<Bounds> {
+                match self {
+                    $(Shape::$name(shape) => shape.bounds(),)*
+                }
+            }
+
             pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
                 match self {
                     $(Shape::$name(shape) => shape.hit(ray, t_min, t_max),)*

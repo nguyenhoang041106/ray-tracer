@@ -32,11 +32,13 @@ cargo run --release -- preview.png 10
 - light that bounces up to 50 times, and with it shadows, reflections and colour that rubs off
 - a sky that fades from white to blue
 - smooth edges: every pixel is the average of many rays through random places in it
-- the same picture in every run, down to the last bit
+- work shared between all cores of the processor
+- scenes with many things: 10,000 take little longer than a handful
+- the same picture in every run on the same computer, down to the last bit, with any number of threads
 - colours worked out as amounts of light and saved as sRGB, as screens expect
 - PNG files (uncompressed) and PPM files
 
-Planned: speed; lights, textures and scene files.
+Planned: lights, textures and scene files.
 
 ## A scene of your own
 
@@ -69,16 +71,20 @@ cargo test
 | `src/shapes/span.rs` | The part of a ray inside a solid, shared by boxes and cones |
 | `src/object.rs` | A shape made of a material |
 | `src/material.rs` | What matt, metal and glass do with a ray |
-| `src/world.rs` | All things and the sky, and what a ray meets first |
+| `src/bounds.rs` | Boxes around things, and whether a ray meets one |
+| `src/tree.rs` | Finds what a ray meets first without trying everything |
+| `src/world.rs` | All things and the sky |
 | `src/camera.rs` | Where the camera stands, its lens, and the ray through each place in the picture |
 | `src/rng.rs` | Random numbers that can be repeated |
 | `src/render.rs` | Follows a ray from surface to surface, and the average for each pixel |
-| `src/image.rs` | The finished picture, and light turned into sRGB |
+| `src/image.rs` | The finished picture, made row by row by several threads, and light turned into sRGB |
 | `src/png.rs`, `src/ppm.rs`, `src/output.rs` | The files |
 | `src/sample.rs` | The built-in scene and its view |
 | `src/main.rs` | The command |
 
-Each pixel starts its own random numbers from the seed and its place, so pixels can be made in any order. That is meant for sharing the work between threads in batch 4.
+Each pixel starts its own random numbers from the seed and its place, so pixels can be made in any order and by any thread. Every thread takes the next row whenever it is done with one.
+
+The tree divides the things in two groups with a box around each, those in two again, and so on, cutting where a ray has the least to try on average (the surface area heuristic). A ray skips every box that it misses or that begins behind what it has already hit.
 
 ## Licence
 

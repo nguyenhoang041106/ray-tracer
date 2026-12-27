@@ -6,15 +6,15 @@ use ray_tracer::{png, ppm};
 use std::path::Path;
 
 fn noise(width: usize, height: usize) -> Image {
-    let mut rng = Rng::new(3);
-    Image::from_fn(width, height, |_, _| {
+    Image::from_fn(width, height, 1, |x, y| {
+        let mut rng = Rng::new((y * width + x) as u64);
         Vec3::new(rng.unit(), rng.unit(), rng.unit())
     })
 }
 
 #[test]
 fn ppm_is_a_short_header_and_the_bytes() {
-    let image = Image::from_fn(2, 1, |x, _| Vec3::new(x as f64, 0.0, 1.0));
+    let image = Image::from_fn(2, 1, 1, |x, _| Vec3::new(x as f64, 0.0, 1.0));
     assert_eq!(
         ppm::encode(&image),
         b"P6\n2 1\n255\n\x00\x00\xff\xff\x00\xff"

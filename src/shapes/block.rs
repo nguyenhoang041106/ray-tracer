@@ -1,6 +1,7 @@
 //! Boxes, straight or turned. (`Box` already means something in Rust.)
 
 use super::span::Span;
+use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -44,6 +45,12 @@ impl Block {
         }
     }
 
+    pub fn bounds(&self) -> Option<Bounds> {
+        let [a, b, c] = self.axes.map(|axis| axis.max(-axis));
+        let reach = a * self.half[0] + b * self.half[1] + c * self.half[2];
+        Some(Bounds::reaching(self.center, reach))
+    }
+
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
         let to_center = self.center - ray.origin;
         let mut inside = Span::new((f64::NEG_INFINITY, Vec3::ZERO), (f64::INFINITY, Vec3::ZERO));
@@ -68,7 +75,7 @@ impl Block {
                 ((middle + far) / speed, out),
             );
         }
-        let (t, outward, _) = inside.first(t_min, t_max)?;
+        let (t, outward, _) = inside.first(0.0, t_min, t_max)?;
         Some((t, outward))
     }
 }

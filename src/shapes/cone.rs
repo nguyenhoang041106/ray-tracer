@@ -2,6 +2,7 @@
 //! get narrower. All of them are closed at both ends.
 
 use super::span::Span;
+use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -46,6 +47,16 @@ impl Cone {
         Cone::new(bottom, top, radius, radius)
     }
 
+    pub fn bounds(&self) -> Option<Bounds> {
+        // A disc reaches less far along an axis the more it faces it.
+        let flat = |along: f64| (1.0 - along * along).max(0.0).sqrt();
+        let reach = Vec3::new(flat(self.axis.x), flat(self.axis.y), flat(self.axis.z));
+        let top_radius = self.bottom_radius + self.growth * self.height;
+        let bottom = Bounds::reaching(self.bottom, reach * self.bottom_radius);
+        let top = Bounds::reaching(self.bottom + self.axis * self.height, reach * top_radius);
+        Some(bottom.join(top))
+    }
+
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
         // Start counting where the ray passes the bottom, since far away the
         // squares below would lose the digits that matter.
@@ -65,7 +76,7 @@ impl Cone {
         let (enter, leave) = self.inside_the_side(start, ray.direction, level, climb)?;
         inside.cut((enter, Face::Side), (leave, Face::Side));
 
-        let (t, face, going_in) = inside.first(t_min - skipped, t_max - skipped)?;
+        let (t, face, going_in) = inside.first(skipped, t_min, t_max)?;
         let outward = match face {
             // Going up, the ray comes in at the bottom and leaves at the top.
             Face::End if (climb > 0.0) == going_in => -self.axis,
@@ -82,7 +93,7 @@ impl Cone {
                 (out - self.axis * self.growth).unit()
             }
         };
-        Some((t + skipped, outward))
+        Some((skipped + t, outward))
     }
 
     /// Where the ray is closer to the axis than the side is, if it were
