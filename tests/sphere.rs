@@ -1,3 +1,4 @@
+use ray_tracer::material::Material;
 use ray_tracer::ray::Ray;
 use ray_tracer::rng::Rng;
 use ray_tracer::sphere::Sphere;
@@ -5,8 +6,12 @@ use ray_tracer::vec3::Vec3;
 
 const INF: f64 = f64::INFINITY;
 
+fn sphere(center: Vec3, radius: f64) -> Sphere {
+    Sphere::new(center, radius, Material::matt(Vec3::ZERO))
+}
+
 fn unit_sphere_ahead() -> Sphere {
-    Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0)
+    sphere(Vec3::new(0.0, 0.0, -5.0), 1.0)
 }
 
 fn forward() -> Ray {
@@ -97,16 +102,16 @@ fn a_ray_without_a_direction_hits_nothing() {
 fn a_small_sphere_far_away_is_hit_on_its_surface() {
     // The textbook formula subtracts two huge numbers here and is off by
     // more than the whole sphere.
-    let sphere = Sphere::new(Vec3::new(0.0, 0.0, -1e9), 0.5);
+    let small = sphere(Vec3::new(0.0, 0.0, -1e9), 0.5);
     let ray = Ray::new(Vec3::new(0.3, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
-    let hit = sphere.hit(ray, 0.0, INF).unwrap();
+    let hit = small.hit(ray, 0.0, INF).unwrap();
     assert!((hit.t - (1e9 - 0.4)).abs() < 1e-6, "{}", hit.t);
     assert!((hit.normal - Vec3::new(0.6, 0.0, 0.8)).length() < 1e-6);
 }
 
 #[test]
 fn a_huge_sphere_close_by_is_hit_at_the_right_distance() {
-    let ground = Sphere::new(Vec3::new(0.0, -1e8, 0.0), 1e8);
+    let ground = sphere(Vec3::new(0.0, -1e8, 0.0), 1e8);
     let ray = Ray::new(Vec3::new(0.0, 0.001, 0.0), Vec3::new(0.0, -1.0, 0.0));
     let hit = ground.hit(ray, 0.0, INF).unwrap();
     assert!((hit.t - 0.001).abs() < 1e-7, "{}", hit.t);
@@ -131,7 +136,7 @@ fn random_rays_agree_with_the_distance_to_the_centre() {
         let closest = (ray.at(nearest.max(0.0)) - center).length();
         let expected = !from_outside || closest < radius;
 
-        match Sphere::new(center, radius).hit(ray, 0.0, INF) {
+        match sphere(center, radius).hit(ray, 0.0, INF) {
             Some(hit) => {
                 hits += 1;
                 assert!(expected);
@@ -154,11 +159,18 @@ fn random_rays_agree_with_the_distance_to_the_centre() {
 #[test]
 #[should_panic(expected = "radius")]
 fn a_sphere_needs_a_radius_above_zero() {
-    Sphere::new(Vec3::ZERO, 0.0);
+    sphere(Vec3::ZERO, 0.0);
 }
 
 #[test]
 #[should_panic(expected = "radius")]
 fn a_sphere_needs_a_radius_that_is_a_number() {
-    Sphere::new(Vec3::ZERO, f64::NAN);
+    sphere(Vec3::ZERO, f64::NAN);
+}
+
+#[test]
+fn a_hit_knows_the_material() {
+    let glass = Material::glass(1.5);
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0, glass);
+    assert_eq!(ball.hit(forward(), 0.0, INF).unwrap().material, glass);
 }

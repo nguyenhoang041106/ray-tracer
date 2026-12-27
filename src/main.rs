@@ -2,7 +2,7 @@ use ray_tracer::camera::Camera;
 use ray_tracer::output::Format;
 use ray_tracer::render::{Settings, render};
 use ray_tracer::sample;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 use std::{env, fs};
@@ -10,7 +10,8 @@ use std::{env, fs};
 const SETTINGS: Settings = Settings {
     width: 960,
     height: 540,
-    samples: 100,
+    samples: 200,
+    bounces: 50,
     seed: 1,
 };
 
@@ -29,23 +30,45 @@ fn main() -> ExitCode {
 }
 
 fn run(arguments: &[PathBuf]) -> Result<String, String> {
-    let [path] = arguments else {
-        return Err("Usage: ray-tracer <picture.png or picture.ppm>".to_string());
+    let (path, samples) = match arguments {
+        [path] => (path, SETTINGS.samples),
+        [path, samples] => (path, rays_per_pixel(samples)?),
+        _ => {
+            return Err(
+                "Usage: ray-tracer <picture.png or picture.ppm> [rays per pixel]".to_string(),
+            );
+        }
     };
     let format = Format::from_path(path)?;
+    let settings = Settings {
+        samples,
+        ..SETTINGS
+    };
 
     let start = Instant::now();
     let camera = Camera::new(40.0, SETTINGS.width as f64 / SETTINGS.height as f64);
-    let image = render(&sample::world(), &camera, &SETTINGS);
+    let image = render(&sample::world(), &camera, &settings);
     let seconds = start.elapsed().as_secs_f64();
 
     fs::write(path, format.encode(&image))
         .map_err(|error| format!("could not write {}: {error}", path.display()))?;
     Ok(format!(
-        "{}: {} by {} pixels, {} samples each, {seconds:.1} seconds",
+        "{}: {} by {} pixels, {samples} rays each, {seconds:.1} seconds",
         path.display(),
         image.width(),
         image.height(),
-        SETTINGS.samples,
     ))
+}
+
+fn rays_per_pixel(argument: &Path) -> Result<u32, String> {
+    argument
+        .to_str()
+        .and_then(|text| text.parse().ok())
+        .filter(|&number| number > 0)
+        .ok_or_else(|| {
+            format!(
+                "the rays per pixel must be a whole number above zero, not \"{}\"",
+                argument.display()
+            )
+        })
 }

@@ -1,5 +1,6 @@
 //! Spheres, and where a ray meets them.
 
+use crate::material::Material;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
 
@@ -14,22 +15,28 @@ pub struct Hit {
     pub normal: Vec3,
     /// Whether the ray came from outside.
     pub front_face: bool,
+    pub material: Material,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sphere {
     center: Vec3,
     radius: f64,
+    material: Material,
 }
 
 impl Sphere {
     /// Panics if the radius is not a number above zero.
-    pub fn new(center: Vec3, radius: f64) -> Sphere {
+    pub fn new(center: Vec3, radius: f64, material: Material) -> Sphere {
         assert!(
             radius > 0.0 && radius.is_finite(),
             "the radius of a sphere must be above zero, not {radius}"
         );
-        Sphere { center, radius }
+        Sphere {
+            center,
+            radius,
+            material,
+        }
     }
 
     /// The first place between `t_min` and `t_max` where the ray meets the
@@ -64,6 +71,7 @@ impl Sphere {
             point,
             normal: if front_face { outward } else { -outward },
             front_face,
+            material: self.material,
         })
     }
 }

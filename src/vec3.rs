@@ -46,6 +46,12 @@ impl Vec3 {
         self / self.length()
     }
 
+    /// The direction after bouncing off a mirror. The normal must have
+    /// length 1; it does not matter to which side it points.
+    pub fn reflect(self, normal: Vec3) -> Vec3 {
+        self - normal * (2.0 * self.dot(normal))
+    }
+
     /// A mix of the two: `self` at 0, `other` at 1.
     pub fn lerp(self, other: Vec3, t: f64) -> Vec3 {
         self * (1.0 - t) + other * t

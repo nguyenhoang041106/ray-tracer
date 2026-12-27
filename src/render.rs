@@ -15,6 +15,8 @@ pub struct Settings {
     /// How many rays to send through each pixel. More rays give smoother
     /// edges and take longer.
     pub samples: u32,
+    /// How often a ray may bounce before it counts as dark.
+    pub bounces: u32,
     /// Another seed gives other noise; the same one gives the same picture.
     pub seed: u64,
 }
@@ -28,22 +30,26 @@ impl Settings {
     }
 }
 
-const WHITE: Color = Vec3::new(1.0, 1.0, 1.0);
-const BLUE: Color = Vec3::new(0.5, 0.7, 1.0);
+/// How far a ray must go before it can hit something. Because of rounding, a
+/// ray that leaves a surface would else hit that same surface now and then.
+const NEAREST: f64 = 1e-6;
 
-/// The sky, which fades from blue overhead to white below.
-pub fn background(ray: Ray) -> Color {
-    let height = (ray.direction.unit().y + 1.0) / 2.0;
-    WHITE.lerp(BLUE, height)
-}
-
-/// What a ray sees. There are no materials yet, so a surface shows which
-/// way it faces: red for right, green for up, blue for towards the camera.
-pub fn trace(world: &World, ray: Ray) -> Color {
-    match world.hit(ray, 0.0, f64::INFINITY) {
-        Some(hit) => (hit.normal + WHITE) / 2.0,
-        None => background(ray),
+/// The light that comes back along a ray. The ray is followed from surface to
+/// surface until it reaches the sky, and every surface on the way takes its
+/// share of the light.
+pub fn trace(world: &World, mut ray: Ray, bounces: u32, rng: &mut Rng) -> Color {
+    let mut share = Vec3::new(1.0, 1.0, 1.0);
+    for _ in 0..=bounces {
+        let Some(hit) = world.hit(ray, NEAREST, f64::INFINITY) else {
+            return share * world.sky.light(ray);
+        };
+        let Some((color, next)) = hit.material.scatter(ray, &hit, rng) else {
+            return Color::ZERO;
+        };
+        share = share * color;
+        ray = next;
     }
+    Color::ZERO
 }
 
 /// The average of what rays through random places in the pixel see.
@@ -59,7 +65,7 @@ pub fn render_pixel(
     for _ in 0..settings.samples {
         let u = (x as f64 + rng.unit()) / settings.width as f64;
         let v = (y as f64 + rng.unit()) / settings.height as f64;
-        sum += trace(world, camera.ray(u, v));
+        sum += trace(world, camera.ray(u, v), settings.bounces, &mut rng);
     }
     sum / settings.samples as f64
 }

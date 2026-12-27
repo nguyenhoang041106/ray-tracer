@@ -23,7 +23,7 @@ fn temporary(name: &str) -> PathBuf {
 fn it_writes_a_png() {
     let path = temporary("written.png");
     let _ = fs::remove_file(&path);
-    let output = run(&[path.to_str().unwrap()]);
+    let output = run(&[path.to_str().unwrap(), "1"]);
     assert!(output.status.success());
     assert!(
         String::from_utf8(output.stdout)
@@ -39,7 +39,15 @@ fn it_writes_a_png() {
 #[test]
 fn without_a_file_name_it_says_how_to_use_it() {
     assert!(error(&run(&[])).contains("Usage: ray-tracer"));
-    assert!(error(&run(&["a.png", "b.png"])).contains("Usage: ray-tracer"));
+    assert!(error(&run(&["a.png", "1", "2"])).contains("Usage: ray-tracer"));
+}
+
+#[test]
+fn rays_per_pixel_must_be_a_number_above_zero() {
+    for wrong in ["0", "-3", "many", "1.5", ""] {
+        let message = error(&run(&["picture.png", wrong]));
+        assert!(message.contains("rays per pixel"), "{message}");
+    }
 }
 
 #[test]
@@ -50,6 +58,6 @@ fn an_unknown_format_is_refused() {
 #[test]
 fn a_folder_that_does_not_exist_is_named() {
     let path = temporary("missing-folder/picture.png");
-    let message = error(&run(&[path.to_str().unwrap()]));
+    let message = error(&run(&[path.to_str().unwrap(), "1"]));
     assert!(message.contains("missing-folder"), "{message}");
 }

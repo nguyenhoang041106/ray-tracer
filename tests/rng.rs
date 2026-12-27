@@ -43,3 +43,20 @@ fn unit_is_spread_evenly() {
         assert!((9_600..10_400).contains(&count), "{tenths:?}");
     }
 }
+
+#[test]
+fn unit_vectors_point_everywhere_equally() {
+    let mut rng = Rng::new(9);
+    // On a sphere every coordinate by itself is spread evenly from -1 to 1.
+    let mut tenths = [[0; 10]; 3];
+    for _ in 0..100_000 {
+        let v = rng.unit_vector();
+        assert!((v.length() - 1.0).abs() < 1e-12);
+        for (axis, c) in [v.x, v.y, v.z].into_iter().enumerate() {
+            tenths[axis][((c + 1.0) * 5.0).min(9.0) as usize] += 1;
+        }
+    }
+    for count in tenths.into_iter().flatten() {
+        assert!((9_600..10_400).contains(&count), "{tenths:?}");
+    }
+}

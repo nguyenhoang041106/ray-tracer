@@ -1,21 +1,30 @@
 use ray_tracer::camera::Camera;
 use ray_tracer::image::Image;
+use ray_tracer::material::Material;
 use ray_tracer::ray::Ray;
-use ray_tracer::render::{Settings, background, render, render_pixel, trace};
+use ray_tracer::render::{Settings, render, render_pixel, trace};
+use ray_tracer::rng::Rng;
 use ray_tracer::sample;
 use ray_tracer::sphere::Sphere;
 use ray_tracer::vec3::{Color, Vec3};
-use ray_tracer::world::World;
+use ray_tracer::world::{Sky, World};
 use std::collections::HashSet;
 
 const WHITE: Color = Vec3::new(1.0, 1.0, 1.0);
-const BLUE: Color = Vec3::new(0.5, 0.7, 1.0);
+const ORANGE: Color = Vec3::new(0.9, 0.5, 0.1);
 
 const SMALL: Settings = Settings {
     width: 16,
     height: 9,
     samples: 4,
+    bounces: 10,
     seed: 1,
+};
+
+/// Sends every ray one way only, so that a test knows what to expect.
+const MIRROR: Material = Material::Metal {
+    color: ORANGE,
+    roughness: 0.0,
 };
 
 fn towards(x: f64, y: f64, z: f64) -> Ray {
@@ -29,50 +38,146 @@ fn assert_close(a: Color, b: Color, tolerance: f64) {
 }
 
 fn one_sphere() -> World {
-    World::new(vec![Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0)])
+    World::new(vec![Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, MIRROR)])
+}
+
+/// The average of what many rays along the same line see.
+fn look(world: &World, ray: Ray, bounces: u32, rays: u32) -> Color {
+    let mut rng = Rng::new(11);
+    let mut sum = Color::ZERO;
+    for _ in 0..rays {
+        sum += trace(world, ray, bounces, &mut rng);
+    }
+    sum / rays as f64
+}
+
+/// Spheres in a sky that is equally bright everywhere.
+fn in_even_light(spheres: Vec<Sphere>) -> World {
+    World {
+        spheres,
+        sky: Sky {
+            below: WHITE,
+            above: WHITE,
+        },
+    }
 }
 
 #[test]
-fn the_background_goes_from_white_below_to_blue_above() {
-    assert_eq!(background(towards(0.0, -1.0, 0.0)), WHITE);
-    assert_eq!(background(towards(0.0, 1.0, 0.0)), BLUE);
-    assert_close(
-        background(towards(0.0, 0.0, -1.0)),
-        Vec3::new(0.75, 0.85, 1.0),
-        1e-12,
-    );
-}
-
-#[test]
-fn the_background_does_not_depend_on_the_length_of_the_ray() {
-    let short = background(towards(0.3, 0.4, -1.0));
-    let long = background(towards(3.0, 4.0, -10.0));
-    assert_close(short, long, 1e-12);
-}
-
-#[test]
-fn a_ray_that_hits_nothing_sees_the_background() {
+fn a_ray_that_hits_nothing_sees_the_sky() {
     let ray = towards(0.0, 1.0, -0.1);
-    assert_eq!(trace(&one_sphere(), ray), background(ray));
+    let world = one_sphere();
+    assert_eq!(look(&world, ray, 10, 1), world.sky.light(ray));
 }
 
 #[test]
-fn a_ray_that_hits_shows_the_normal_as_a_colour() {
-    // The normal points straight back at the camera: x 0, y 0, z 1.
-    let color = trace(&one_sphere(), towards(0.0, 0.0, -1.0));
-    assert_eq!(color, Vec3::new(0.5, 0.5, 1.0));
+fn a_mirror_shows_the_sky_behind_the_camera_in_its_own_colour() {
+    let world = one_sphere();
+    let behind = world.sky.light(towards(0.0, 0.0, 1.0));
+    let color = look(&world, towards(0.0, 0.0, -1.0), 10, 1);
+    assert_close(color, ORANGE * behind, 1e-12);
 }
 
 #[test]
 fn a_sphere_right_in_front_of_the_camera_is_seen() {
-    let world = World::new(vec![Sphere::new(Vec3::new(0.0, 0.0, -0.11), 0.1)]);
-    let color = trace(&world, towards(0.0, 0.0, -1.0));
-    assert_close(color, Vec3::new(0.5, 0.5, 1.0), 1e-12);
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -0.11), 0.1, Material::matt(Color::ZERO));
+    let color = look(&World::new(vec![ball]), towards(0.0, 0.0, -1.0), 10, 1);
+    assert_eq!(color, Color::ZERO);
+}
+
+#[test]
+fn in_even_light_a_matt_ball_shows_exactly_its_colour() {
+    // Each ray leaves the ball and reaches the sky. A ray that got caught by
+    // the surface it starts from would come back darker. The large ball is
+    // where rounding does most.
+    for (radius, distance) in [(1.0, 2.0), (1000.0, 1001.0)] {
+        let ball = Sphere::new(
+            Vec3::new(0.0, 0.0, -distance),
+            radius,
+            Material::matt(ORANGE),
+        );
+        let world = in_even_light(vec![ball]);
+        for x in [0.0, 0.3, 0.5] {
+            let color = look(&world, towards(x, 0.0, -1.0), 50, 10_000);
+            assert_close(color, ORANGE, 1e-9);
+        }
+    }
+}
+
+#[test]
+fn in_even_light_a_glass_ball_cannot_be_seen() {
+    // Glass only sends light another way, so nothing gets lost or added.
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, Material::glass(1.5));
+    let world = in_even_light(vec![ball]);
+    for x in [0.0, 0.3, 0.55] {
+        let color = look(&world, towards(x, 0.0, -1.0), 200, 10_000);
+        assert_close(color, WHITE, 1e-9);
+    }
+}
+
+#[test]
+fn glass_that_bends_nothing_cannot_be_seen() {
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, Material::glass(1.0));
+    let ray = towards(0.2, 0.3, -1.0);
+    let world = World::new(vec![ball]);
+    assert_close(look(&world, ray, 10, 100), world.sky.light(ray), 1e-9);
+}
+
+#[test]
+fn a_glass_ball_shows_the_world_upside_down() {
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, Material::glass(1.5));
+    let world = World::new(vec![ball]);
+    let above = look(&world, towards(0.0, 0.25, -1.0), 50, 20_000);
+    let below = look(&world, towards(0.0, -0.25, -1.0), 50, 20_000);
+    // Red falls from 1 at the bottom of the sky to 0.5 at the top. The upper
+    // half of the ball shows the lower sky, so it has more than the horizon.
+    assert!(above.x > 0.76 && below.x < 0.74, "{above:?} {below:?}");
+}
+
+#[test]
+fn light_loses_a_share_at_every_bounce() {
+    // Between two mirrors that face each other a ray never gets out.
+    let world = in_even_light(vec![
+        Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, MIRROR),
+        Sphere::new(Vec3::new(0.0, 0.0, 2.0), 1.0, MIRROR),
+    ]);
+    let ray = towards(0.0, 0.0, -1.0);
+    assert_eq!(look(&world, ray, 1000, 1), Color::ZERO);
+
+    // Off the first mirror, into the sky.
+    let ray = towards(0.4, 0.0, -1.0);
+    assert_close(look(&world, ray, 1000, 1), ORANGE, 1e-12);
+}
+
+#[test]
+fn a_ray_may_bounce_as_often_as_allowed() {
+    let world = in_even_light(vec![Sphere::new(Vec3::new(0.0, 0.0, -2.0), 1.0, MIRROR)]);
+    let ray = towards(0.0, 0.0, -1.0);
+    assert_eq!(look(&world, ray, 0, 1), Color::ZERO);
+    assert_eq!(look(&world, ray, 1, 1), ORANGE);
+    let past = towards(0.0, 1.0, 0.0);
+    assert_eq!(look(&world, past, 0, 1), WHITE);
+}
+
+#[test]
+fn a_ball_casts_a_shadow_on_the_ground() {
+    let matt = Material::matt(WHITE * 0.5);
+    let ground = Sphere::new(Vec3::new(0.0, -1001.0, -5.0), 1000.0, matt);
+    let ball = Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0, matt);
+    // Right beside the place where the ball touches the ground.
+    let ray = Ray::new(Vec3::ZERO, Vec3::new(0.3, -1.0, -4.5));
+    let open = look(&in_even_light(vec![ground]), ray, 50, 5_000);
+    let shaded = look(&in_even_light(vec![ground, ball]), ray, 50, 5_000);
+    assert_close(open, WHITE * 0.5, 1e-9);
+    assert!(shaded.x < 0.4, "{shaded:?}");
 }
 
 #[test]
 fn what_is_right_and_up_in_the_scene_is_right_and_up_in_the_picture() {
-    let world = World::new(vec![Sphere::new(Vec3::new(1.0, 0.5, -2.0), 0.3)]);
+    let world = World::new(vec![Sphere::new(
+        Vec3::new(1.0, 0.5, -2.0),
+        0.3,
+        Material::matt(ORANGE),
+    )]);
     let camera = Camera::new(60.0, 16.0 / 9.0);
     let image = render(&world, &camera, &SMALL);
     let empty = render(&World::default(), &camera, &SMALL);
@@ -96,6 +201,7 @@ fn a_pixel_is_the_average_over_its_whole_area() {
         width: 2,
         height: 2,
         samples: 20_000,
+        bounces: 10,
         seed: 5,
     };
     let image = render(&world, &camera, &settings);
@@ -106,7 +212,7 @@ fn a_pixel_is_the_average_over_its_whole_area() {
         for i in 0..n * n {
             let u = (x as f64 + (0.5 + (i % n) as f64) / n as f64) / 2.0;
             let v = (y as f64 + (0.5 + (i / n) as f64) / n as f64) / 2.0;
-            sum += trace(&world, camera.ray(u, v));
+            sum += trace(&world, camera.ray(u, v), 10, &mut Rng::new(0));
         }
         assert_close(image.pixel(x, y), sum / (n * n) as f64, 0.01);
     }
@@ -180,6 +286,7 @@ fn neighbours_do_not_share_their_random_numbers() {
         width: 1,
         height: 100,
         samples: 1,
+        bounces: 10,
         seed: 1,
     };
     let image = render(&World::default(), &Camera::new(1.0, 0.01), &settings);

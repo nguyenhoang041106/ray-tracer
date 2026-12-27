@@ -2,6 +2,7 @@
 
 pub mod camera;
 pub mod image;
+pub mod material;
 pub mod output;
 pub mod png;
 pub mod ppm;

@@ -88,3 +88,11 @@ fn a_ray_moves_along_its_direction() {
     assert_eq!(ray.at(1.5), Vec3::new(1.0, 2.0, 0.0));
     assert_eq!(ray.at(-1.0), Vec3::new(1.0, 2.0, 5.0));
 }
+
+#[test]
+fn a_reflection_turns_round_only_the_part_along_the_normal() {
+    let up = Vec3::new(0.0, 1.0, 0.0);
+    let falling = Vec3::new(3.0, -2.0, 1.0);
+    assert_eq!(falling.reflect(up), Vec3::new(3.0, 2.0, 1.0));
+    assert_eq!(falling.reflect(-up), Vec3::new(3.0, 2.0, 1.0));
+}
