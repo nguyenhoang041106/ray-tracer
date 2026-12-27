@@ -60,3 +60,24 @@ fn unit_vectors_point_everywhere_equally() {
         assert!((9_600..10_400).contains(&count), "{tenths:?}");
     }
 }
+
+#[test]
+fn points_in_a_disc_are_spread_evenly() {
+    let mut rng = Rng::new(9);
+    let mut rings = [0; 10];
+    let mut quarters = [0; 4];
+    for _ in 0..100_000 {
+        let (x, y) = rng.in_disc();
+        // Rings between these squares of the radius have equal areas.
+        let square = x * x + y * y;
+        assert!(square <= 1.0 + 1e-12);
+        rings[(square * 10.0).min(9.0) as usize] += 1;
+        quarters[usize::from(x > 0.0) + 2 * usize::from(y > 0.0)] += 1;
+    }
+    for count in rings {
+        assert!((9_600..10_400).contains(&count), "{rings:?}");
+    }
+    for count in quarters {
+        assert!((24_400..25_600).contains(&count), "{quarters:?}");
+    }
+}

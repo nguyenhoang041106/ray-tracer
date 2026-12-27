@@ -1,7 +1,7 @@
 use ray_tracer::material::{Material, reflectance};
+use ray_tracer::object::Hit;
 use ray_tracer::ray::Ray;
 use ray_tracer::rng::Rng;
-use ray_tracer::sphere::Hit;
 use ray_tracer::vec3::{Color, Vec3};
 
 const UP: Vec3 = Vec3::new(0.0, 1.0, 0.0);

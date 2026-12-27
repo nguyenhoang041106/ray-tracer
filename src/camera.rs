@@ -1,35 +1,102 @@
-//! Where the picture is taken from.
+//! Where the picture is taken from, and the ray through each place in it.
 
 use crate::ray::Ray;
+use crate::rng::Rng;
 use crate::vec3::Vec3;
 
-/// Stands at the origin and looks along -z, with x to the right and y up.
+/// How the camera is set up.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub from: Vec3,
+    /// What is in the middle of the picture.
+    pub to: Vec3,
+    /// What should point up in the picture. It need not be exactly at right
+    /// angles to the view.
+    pub up: Vec3,
+    /// The angle between the bottom and the top of the picture, in degrees.
+    pub vertical_fov: f64,
+    /// The larger the lens, the more blurred is everything out of focus. With
+    /// 0, everything is sharp.
+    pub lens_radius: f64,
+    /// How far ahead things are sharp.
+    pub focus_distance: f64,
+}
+
+impl Default for View {
+    /// From the origin along -z, with y up and everything sharp.
+    fn default() -> View {
+        View {
+            from: Vec3::ZERO,
+            to: Vec3::new(0.0, 0.0, -1.0),
+            up: Vec3::new(0.0, 1.0, 0.0),
+            vertical_fov: 40.0,
+            lens_radius: 0.0,
+            focus_distance: 1.0,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Camera {
-    /// Half the size of what is seen at distance 1.
+    from: Vec3,
+    /// Length 1, like `right` and `up`, and at right angles to both.
+    ahead: Vec3,
+    right: Vec3,
+    up: Vec3,
+    /// Half the size of the picture at distance 1.
     half_width: f64,
     half_height: f64,
+    lens_radius: f64,
+    focus_distance: f64,
 }
 
 impl Camera {
-    /// `vertical_fov` is the angle from the bottom to the top of the picture
-    /// in degrees, `aspect_ratio` its width divided by its height.
-    pub fn new(vertical_fov: f64, aspect_ratio: f64) -> Camera {
-        let half_height = (vertical_fov.to_radians() / 2.0).tan();
+    /// `aspect_ratio` is the width of the picture divided by its height.
+    pub fn new(view: &View, aspect_ratio: f64) -> Camera {
+        assert!(
+            view.from != view.to,
+            "the camera must look from one place to another: give two different places"
+        );
+        assert!(
+            view.vertical_fov > 0.0 && view.vertical_fov < 180.0,
+            "the angle of view must be between 0 and 180 degrees"
+        );
+        assert!(view.lens_radius >= 0.0, "a lens cannot be smaller than 0");
+        assert!(view.focus_distance > 0.0, "the focus must be ahead");
+        let ahead = (view.to - view.from).unit();
+        let right = ahead.cross(view.up);
+        assert!(
+            right.length() > 1e-9 * view.up.length(),
+            "up must not point along the view"
+        );
+        let right = right.unit();
+        let half_height = (view.vertical_fov.to_radians() / 2.0).tan();
         Camera {
+            from: view.from,
+            ahead,
+            right,
+            up: right.cross(ahead),
             half_width: half_height * aspect_ratio,
             half_height,
+            lens_radius: view.lens_radius,
+            focus_distance: view.focus_distance,
         }
     }
 
-    /// The ray through a place in the picture: `u` runs from 0 at the left
-    /// to 1 at the right, `v` from 0 at the top to 1 at the bottom.
-    pub fn ray(&self, u: f64, v: f64) -> Ray {
-        let direction = Vec3::new(
-            (2.0 * u - 1.0) * self.half_width,
-            (1.0 - 2.0 * v) * self.half_height,
-            -1.0,
-        );
-        Ray::new(Vec3::ZERO, direction)
+    /// A ray through a place in the picture: `u` goes from 0 at the left to 1
+    /// at the right, `v` from 0 at the top to 1 at the bottom. It starts at a
+    /// random place on the lens, and gets 1 further ahead for each length of
+    /// its direction.
+    pub fn ray(&self, u: f64, v: f64, rng: &mut Rng) -> Ray {
+        let direction = self.ahead
+            + self.right * ((2.0 * u - 1.0) * self.half_width)
+            + self.up * ((1.0 - 2.0 * v) * self.half_height);
+        if self.lens_radius == 0.0 {
+            return Ray::new(self.from, direction);
+        }
+        let (x, y) = rng.in_disc();
+        let offset = (self.right * x + self.up * y) * self.lens_radius;
+        // Wherever it starts, it goes through the same place in focus.
+        Ray::new(self.from + offset, direction - offset / self.focus_distance)
     }
 }

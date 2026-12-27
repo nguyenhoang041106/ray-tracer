@@ -1,16 +1,17 @@
 use ray_tracer::material::Material;
+use ray_tracer::object::Object;
 use ray_tracer::ray::Ray;
 use ray_tracer::rng::Rng;
-use ray_tracer::sphere::Sphere;
+use ray_tracer::shapes::Sphere;
 use ray_tracer::vec3::Vec3;
 
 const INF: f64 = f64::INFINITY;
 
-fn sphere(center: Vec3, radius: f64) -> Sphere {
-    Sphere::new(center, radius, Material::matt(Vec3::ZERO))
+fn sphere(center: Vec3, radius: f64) -> Object {
+    Object::new(Sphere::new(center, radius), Material::matt(Vec3::ZERO))
 }
 
-fn unit_sphere_ahead() -> Sphere {
+fn unit_sphere_ahead() -> Object {
     sphere(Vec3::new(0.0, 0.0, -5.0), 1.0)
 }
 
@@ -171,6 +172,6 @@ fn a_sphere_needs_a_radius_that_is_a_number() {
 #[test]
 fn a_hit_knows_the_material() {
     let glass = Material::glass(1.5);
-    let ball = Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0, glass);
+    let ball = Object::new(Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0), glass);
     assert_eq!(ball.hit(forward(), 0.0, INF).unwrap().material, glass);
 }

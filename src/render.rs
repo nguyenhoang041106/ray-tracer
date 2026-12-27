@@ -26,7 +26,10 @@ impl Settings {
     /// depend on the order in which the pixels are made.
     pub fn pixel_seed(&self, x: usize, y: usize) -> u64 {
         let index = (y * self.width + x) as u64;
-        Rng::new(self.seed ^ index).next_u64()
+        // Mixed twice, or pictures with seeds 1 and 2 would have the same
+        // random numbers in other pixels.
+        let picture = Rng::new(self.seed).next_u64();
+        Rng::new(picture ^ index).next_u64()
     }
 }
 
@@ -65,7 +68,8 @@ pub fn render_pixel(
     for _ in 0..settings.samples {
         let u = (x as f64 + rng.unit()) / settings.width as f64;
         let v = (y as f64 + rng.unit()) / settings.height as f64;
-        sum += trace(world, camera.ray(u, v), settings.bounces, &mut rng);
+        let ray = camera.ray(u, v, &mut rng);
+        sum += trace(world, ray, settings.bounces, &mut rng);
     }
     sum / settings.samples as f64
 }

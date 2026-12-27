@@ -1,0 +1,45 @@
+//! The shapes that things can have.
+//!
+//! Each shape answers one question: where between `t_min` and `t_max` does a
+//! ray first cross your surface, and which way is out there? The direction
+//! out has length 1.
+
+mod block;
+mod cone;
+mod flat;
+mod span;
+mod sphere;
+
+pub use block::Block;
+pub use cone::Cone;
+pub use flat::{Plane, Quad, Triangle};
+pub use sphere::Sphere;
+
+use crate::ray::Ray;
+use crate::vec3::Vec3;
+
+/// Makes the list of shapes, and turns each of them into a `Shape`.
+macro_rules! shapes {
+    ($($name:ident),*) => {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub enum Shape {
+            $($name($name),)*
+        }
+
+        impl Shape {
+            pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
+                match self {
+                    $(Shape::$name(shape) => shape.hit(ray, t_min, t_max),)*
+                }
+            }
+        }
+
+        $(impl From<$name> for Shape {
+            fn from(shape: $name) -> Shape {
+                Shape::$name(shape)
+            }
+        })*
+    };
+}
+
+shapes!(Sphere, Plane, Quad, Triangle, Block, Cone);

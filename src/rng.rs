@@ -29,6 +29,14 @@ impl Rng {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
 
+    /// A place in the disc of radius 1 around (0, 0), all equally likely.
+    pub fn in_disc(&mut self) -> (f64, f64) {
+        // The area grows with the square of the radius.
+        let radius = self.unit().sqrt();
+        let (sin, cos) = (TAU * self.unit()).sin_cos();
+        (radius * cos, radius * sin)
+    }
+
     /// A direction of length 1; every direction is equally likely.
     pub fn unit_vector(&mut self) -> Vec3 {
         // Slices of equal height of a sphere have equal surfaces.

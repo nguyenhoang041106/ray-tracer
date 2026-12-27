@@ -46,7 +46,10 @@ fn run(arguments: &[PathBuf]) -> Result<String, String> {
     };
 
     let start = Instant::now();
-    let camera = Camera::new(40.0, SETTINGS.width as f64 / SETTINGS.height as f64);
+    let camera = Camera::new(
+        &sample::view(),
+        SETTINGS.width as f64 / SETTINGS.height as f64,
+    );
     let image = render(&sample::world(), &camera, &settings);
     let seconds = start.elapsed().as_secs_f64();
 

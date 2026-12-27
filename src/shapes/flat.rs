@@ -1,0 +1,106 @@
+//! Flat shapes: endless planes, and pieces of a plane with straight sides.
+//! They have no thickness, so glass makes no sense for them. The side they
+//! call "out" is the one that the direction across them points to.
+
+use crate::ray::Ray;
+use crate::vec3::Vec3;
+
+/// An endless flat surface.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Plane {
+    point: Vec3,
+    normal: Vec3,
+}
+
+impl Plane {
+    /// The plane through `point` at right angles to `normal`, which can have
+    /// any length but 0.
+    pub fn new(point: Vec3, normal: Vec3) -> Plane {
+        assert!(normal.length() > 0.0, "a plane needs a direction across it");
+        Plane {
+            point,
+            normal: normal.unit(),
+        }
+    }
+
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
+        let speed = ray.direction.dot(self.normal);
+        if speed == 0.0 {
+            return None;
+        }
+        let t = (self.point - ray.origin).dot(self.normal) / speed;
+        (t_min < t && t < t_max).then_some((t, self.normal))
+    }
+}
+
+/// Four corners with opposite sides parallel, such as a rectangle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Quad {
+    plane: Plane,
+    corners: [Vec3; 4],
+}
+
+impl Quad {
+    /// From one corner and the two sides that start there. Seen from
+    /// outside, `v` is to the left of `u`.
+    pub fn new(corner: Vec3, u: Vec3, v: Vec3) -> Quad {
+        Quad {
+            plane: Plane::new(corner, across(u, v)),
+            corners: [corner, corner + u, corner + u + v, corner + v],
+        }
+    }
+
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
+        let hit = self.plane.hit(ray, t_min, t_max)?;
+        passes_between(ray, &self.corners).then_some(hit)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Triangle {
+    plane: Plane,
+    corners: [Vec3; 3],
+}
+
+impl Triangle {
+    /// Seen from outside, the corners go round anticlockwise.
+    pub fn new(a: Vec3, b: Vec3, c: Vec3) -> Triangle {
+        Triangle {
+            plane: Plane::new(a, across(b - a, c - a)),
+            corners: [a, b, c],
+        }
+    }
+
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
+        let hit = self.plane.hit(ray, t_min, t_max)?;
+        passes_between(ray, &self.corners).then_some(hit)
+    }
+}
+
+/// The direction at right angles to two sides, which must not be in line.
+fn across(u: Vec3, v: Vec3) -> Vec3 {
+    let normal = u.cross(v);
+    assert!(
+        normal.length() > 1e-12 * u.length() * v.length(),
+        "two sides of a flat shape are in line, or one has no length"
+    );
+    normal
+}
+
+/// Whether the line of the ray goes through the shape with these corners,
+/// which means past all its sides on the same hand.
+///
+/// Two shapes that share a side get exactly opposite numbers for it, however
+/// they are rounded, so no ray slips through between them.
+fn passes_between(ray: Ray, corners: &[Vec3]) -> bool {
+    let (mut left, mut right) = (false, false);
+    let mut from = corners[corners.len() - 1] - ray.origin;
+    for &corner in corners {
+        let to = corner - ray.origin;
+        let side = ray.direction.dot(from.cross(to));
+        left |= side > 0.0;
+        right |= side < 0.0;
+        from = to;
+    }
+    !(left && right)
+}

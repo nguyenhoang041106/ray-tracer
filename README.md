@@ -1,6 +1,6 @@
 # Ray tracer
 
-A ray tracer in Rust that renders scenes to image files. It is being built in five batches. **So far it draws one built-in scene: matt, metal and glass spheres under a sky.**
+A ray tracer in Rust that renders scenes to image files. It is being built in five batches. **So far it draws one built-in scene: every shape and every material, seen through a lens.**
 
 ![The sample scene](docs/sample.png)
 
@@ -22,8 +22,10 @@ cargo run --release -- preview.png 10
 
 ## What works now
 
-- spheres of any size, near or far, seen from outside or inside
-- a camera at a fixed place, with a chosen angle of view
+- spheres, boxes at any angle, cylinders, and cones with or without a tip, from outside or inside
+- flat shapes: endless planes, triangles, and rectangles or slanted quads
+- a camera that can stand anywhere, look anywhere and be tilted, with a chosen angle of view
+- blur by distance: a lens of any size, sharp at a chosen distance
 - matt surfaces, which scatter light by Lambert's law
 - metal, from a clear mirror to brushed
 - glass, which bends and mirrors light by the laws of Snell and Fresnel, also with air inside
@@ -34,7 +36,20 @@ cargo run --release -- preview.png 10
 - colours worked out as amounts of light and saved as sRGB, as screens expect
 - PNG files (uncompressed) and PPM files
 
-Planned: more shapes, a camera to move and blur by distance; speed; lights, textures and scene files.
+Planned: speed; lights, textures and scene files.
+
+## A scene of your own
+
+Until scene files come in batch 5, a scene is written in Rust, in `src/sample.rs`:
+
+```rust
+Object::new(
+    Block::new(center, size).turned(axis, degrees),
+    Material::matt(color),
+)
+```
+
+`view()` in the same file places the camera: where it stands, what it looks at, the angle of view, the size of the lens (0 keeps everything sharp) and the distance at which things are sharp.
 
 ## Tests
 
@@ -50,15 +65,17 @@ cargo test
 | --- | --- |
 | `src/vec3.rs` | Points, directions and colours |
 | `src/ray.rs` | A ray |
-| `src/sphere.rs` | Spheres, and where a ray meets them |
+| `src/shapes/` | The shapes, a file for each kind, and where a ray meets them |
+| `src/shapes/span.rs` | The part of a ray inside a solid, shared by boxes and cones |
+| `src/object.rs` | A shape made of a material |
 | `src/material.rs` | What matt, metal and glass do with a ray |
-| `src/world.rs` | All spheres and the sky, and what a ray meets first |
-| `src/camera.rs` | The ray through each place in the picture |
+| `src/world.rs` | All things and the sky, and what a ray meets first |
+| `src/camera.rs` | Where the camera stands, its lens, and the ray through each place in the picture |
 | `src/rng.rs` | Random numbers that can be repeated |
 | `src/render.rs` | Follows a ray from surface to surface, and the average for each pixel |
 | `src/image.rs` | The finished picture, and light turned into sRGB |
 | `src/png.rs`, `src/ppm.rs`, `src/output.rs` | The files |
-| `src/sample.rs` | The built-in scene |
+| `src/sample.rs` | The built-in scene and its view |
 | `src/main.rs` | The command |
 
 Each pixel starts its own random numbers from the seed and its place, so pixels can be made in any order. That is meant for sharing the work between threads in batch 4.

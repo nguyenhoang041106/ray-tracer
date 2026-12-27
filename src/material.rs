@@ -1,8 +1,8 @@
 //! What a surface does with the light that meets it.
 
+use crate::object::Hit;
 use crate::ray::Ray;
 use crate::rng::Rng;
-use crate::sphere::Hit;
 use crate::vec3::{Color, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

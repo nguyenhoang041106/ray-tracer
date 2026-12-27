@@ -1,47 +1,25 @@
-//! Spheres, and where a ray meets them.
+//! Spheres.
 
-use crate::material::Material;
 use crate::ray::Ray;
 use crate::vec3::Vec3;
-
-/// Where a ray met a surface.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Hit {
-    /// How far along the ray, in lengths of its direction.
-    pub t: f64,
-    pub point: Vec3,
-    /// At right angles to the surface, length 1, on the side the ray came
-    /// from.
-    pub normal: Vec3,
-    /// Whether the ray came from outside.
-    pub front_face: bool,
-    pub material: Material,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sphere {
     center: Vec3,
     radius: f64,
-    material: Material,
 }
 
 impl Sphere {
     /// Panics if the radius is not a number above zero.
-    pub fn new(center: Vec3, radius: f64, material: Material) -> Sphere {
+    pub fn new(center: Vec3, radius: f64) -> Sphere {
         assert!(
             radius > 0.0 && radius.is_finite(),
             "the radius of a sphere must be above zero, not {radius}"
         );
-        Sphere {
-            center,
-            radius,
-            material,
-        }
+        Sphere { center, radius }
     }
 
-    /// The first place between `t_min` and `t_max` where the ray meets the
-    /// surface, if there is one.
-    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
         // Solves a t^2 - 2 b t + c = 0. The usual formula loses its digits
         // for spheres that are far away or large, so the discriminant comes
         // from the distance between the centre and the ray, and the nearer
@@ -63,15 +41,6 @@ impl Sphere {
         // A ray without a direction gives NaN, which is never in the range.
         let t = [near, far].into_iter().find(|&t| t_min < t && t < t_max)?;
 
-        let point = ray.at(t);
-        let outward = (point - self.center).unit();
-        let front_face = outward.dot(ray.direction) <= 0.0;
-        Some(Hit {
-            t,
-            point,
-            normal: if front_face { outward } else { -outward },
-            front_face,
-            material: self.material,
-        })
+        Some((t, (ray.at(t) - self.center).unit()))
     }
 }

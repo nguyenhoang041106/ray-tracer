@@ -3,6 +3,7 @@
 pub mod camera;
 pub mod image;
 pub mod material;
+pub mod object;
 pub mod output;
 pub mod png;
 pub mod ppm;
@@ -10,6 +11,6 @@ pub mod ray;
 pub mod render;
 pub mod rng;
 pub mod sample;
-pub mod sphere;
+pub mod shapes;
 pub mod vec3;
 pub mod world;

@@ -1,20 +1,21 @@
 use ray_tracer::material::Material;
+use ray_tracer::object::Object;
 use ray_tracer::ray::Ray;
-use ray_tracer::sphere::Sphere;
+use ray_tracer::shapes::Sphere;
 use ray_tracer::vec3::Vec3;
 use ray_tracer::world::{Sky, World};
 
 const INF: f64 = f64::INFINITY;
 
-fn sphere(center: Vec3, radius: f64) -> Sphere {
-    Sphere::new(center, radius, Material::matt(Vec3::ZERO))
+fn sphere(center: Vec3, radius: f64) -> Object {
+    Object::new(Sphere::new(center, radius), Material::matt(Vec3::ZERO))
 }
 
 fn forward() -> Ray {
     Ray::new(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0))
 }
 
-fn at_distance(z: f64) -> Sphere {
+fn at_distance(z: f64) -> Object {
     sphere(Vec3::new(0.0, 0.0, -z), 1.0)
 }
 
