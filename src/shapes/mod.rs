@@ -20,7 +20,7 @@ mod sphere;
 
 pub use block::Block;
 pub use cone::Cone;
-pub use flat::{Plane, Quad, Triangle};
+pub use flat::{Plane, Quad, Triangle, in_line};
 pub use sphere::Sphere;
 
 use crate::bounds::Bounds;

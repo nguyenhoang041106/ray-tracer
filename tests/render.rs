@@ -5,12 +5,13 @@ use ray_tracer::object::Object;
 use ray_tracer::ray::Ray;
 use ray_tracer::render::{Settings, render, render_pixel, trace};
 use ray_tracer::rng::Rng;
-use ray_tracer::sample;
+use ray_tracer::scene::Scene;
 use ray_tracer::shapes::{Block, Cone, Sphere};
 use ray_tracer::texture::Texture;
 use ray_tracer::vec3::{Color, Vec3};
 use ray_tracer::world::{Sky, World};
 use std::collections::HashSet;
+use std::path::Path;
 
 const WHITE: Color = Vec3::new(1.0, 1.0, 1.0);
 const ORANGE: Color = Vec3::new(0.9, 0.5, 0.1);
@@ -75,6 +76,12 @@ fn in_even_light(objects: Vec<Object>) -> World {
         above: WHITE,
     };
     world
+}
+
+fn shapes() -> (World, Camera) {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/scenes/shapes.txt");
+    let scene = Scene::open(Path::new(path)).unwrap();
+    (scene.world(), Camera::new(&scene.view, 16.0 / 9.0))
 }
 
 #[test]
@@ -331,9 +338,9 @@ fn a_picture_needs_samples() {
 }
 
 #[test]
-fn the_sample_scene_shows_things_and_sky() {
-    let camera = Camera::new(&sample::view(), 16.0 / 9.0);
-    let image = render(&sample::world(), &camera, &SMALL);
+fn the_scene_with_all_shapes_shows_things_and_sky() {
+    let (world, camera) = shapes();
+    let image = render(&world, &camera, &SMALL);
     let empty = render(&World::default(), &camera, &SMALL);
     assert_eq!(image.pixel(0, 0), empty.pixel(0, 0));
     assert_ne!(image.pixel(8, 4), empty.pixel(8, 4));
@@ -383,7 +390,7 @@ fn pictures_with_different_seeds_share_no_random_numbers() {
 
 #[test]
 fn the_number_of_threads_does_not_change_the_picture() {
-    let (world, camera) = (sample::world(), Camera::new(&sample::view(), 16.0 / 9.0));
+    let (world, camera) = shapes();
     let picture = |threads| render(&world, &camera, &Settings { threads, ..SMALL });
     let expected = picture(1);
     for threads in [2, 5, 100] {

@@ -148,12 +148,17 @@ impl Triangle {
 
 /// The direction at right angles to two sides, which must not be in line.
 fn across(u: Vec3, v: Vec3) -> Vec3 {
-    let normal = u.cross(v);
     assert!(
-        normal.length() > 1e-12 * u.length() * v.length(),
+        !in_line(u, v),
         "two sides of a flat shape are in line, or one has no length"
     );
-    normal
+    u.cross(v)
+}
+
+/// Whether two sides are so close to one line that they span nothing.
+pub fn in_line(u: Vec3, v: Vec3) -> bool {
+    let span_something = u.cross(v).length() > 1e-12 * u.length() * v.length();
+    !span_something
 }
 
 /// How many times to go along `u` and along `v` to get to a point in their

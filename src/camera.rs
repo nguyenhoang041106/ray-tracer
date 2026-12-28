@@ -36,6 +36,29 @@ impl Default for View {
     }
 }
 
+impl View {
+    /// Says what is wrong if there can be no such camera.
+    pub fn check(&self) -> Result<(), String> {
+        let ahead = self.to - self.from;
+        let sideways = ahead.unit().cross(self.up).length();
+        let up_is_clear = sideways > 1e-9 * self.up.length();
+        let wrong = if ahead == Vec3::ZERO {
+            "the camera must look from one place to another: give two different places"
+        } else if !(self.vertical_fov > 0.0 && self.vertical_fov < 180.0) {
+            "the angle of view must be between 0 and 180 degrees"
+        } else if !(0.0..).contains(&self.lens_radius) {
+            "a lens can not be smaller than 0"
+        } else if self.focus_distance <= 0.0 || self.focus_distance.is_nan() {
+            "the focus must be ahead"
+        } else if !up_is_clear {
+            "up must not point along the view, and needs a direction"
+        } else {
+            return Ok(());
+        };
+        Err(wrong.to_string())
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Camera {
     from: Vec3,
@@ -52,24 +75,13 @@ pub struct Camera {
 
 impl Camera {
     /// `aspect_ratio` is the width of the picture divided by its height.
+    /// Panics if the view does not pass its check.
     pub fn new(view: &View, aspect_ratio: f64) -> Camera {
-        assert!(
-            view.from != view.to,
-            "the camera must look from one place to another: give two different places"
-        );
-        assert!(
-            view.vertical_fov > 0.0 && view.vertical_fov < 180.0,
-            "the angle of view must be between 0 and 180 degrees"
-        );
-        assert!(view.lens_radius >= 0.0, "a lens cannot be smaller than 0");
-        assert!(view.focus_distance > 0.0, "the focus must be ahead");
+        if let Err(reason) = view.check() {
+            panic!("{reason}");
+        }
         let ahead = (view.to - view.from).unit();
-        let right = ahead.cross(view.up);
-        assert!(
-            right.length() > 1e-9 * view.up.length(),
-            "up must not point along the view"
-        );
-        let right = right.unit();
+        let right = ahead.cross(view.up).unit();
         let half_height = (view.vertical_fov.to_radians() / 2.0).tan();
         Camera {
             from: view.from,

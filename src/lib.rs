@@ -15,7 +15,7 @@ pub mod ppm;
 pub mod ray;
 pub mod render;
 pub mod rng;
-pub mod sample;
+pub mod scene;
 pub mod shapes;
 pub mod srgb;
 pub mod texture;

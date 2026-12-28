@@ -1,0 +1,145 @@
+// Every shape and most materials, on an endless floor under the open sky.
+
+picture
+    size 960 540
+    rays 100
+
+// From above the floor, with the glass ball in focus.
+camera
+    from 0.6 2.1 7.4
+    to 0 0.72 0
+    view 30
+    lens 0.09
+    focus 6.9
+
+sky
+    below 1 1 1
+    above 0.5 0.7 1
+
+material ground matt
+    color 0.34 0.31 0.28
+plane
+    material ground
+
+// A mirror that stands behind the rest.
+material mirror metal
+    color 0.86 0.88 0.9
+quad
+    corner -2.9 0 -1.6
+    right 3.4 0 -1
+    up 0 2 0
+    material mirror
+
+material blue matt
+    color 0.1 0.25 0.6
+block
+    center -1.75 0.5 0.2
+    size 1 1 1
+    turn 0 1 0 28
+    material blue
+
+material gold metal
+    color 0.95 0.7 0.3
+    roughness 0.12
+cylinder
+    bottom 2.05 0 -0.7
+    top 2.05 1.5 -0.7
+    radius 0.45
+    material gold
+
+material orange matt
+    color 0.9 0.45 0.08
+cone
+    bottom 0.75 0 -1.3
+    top 0.75 1.7 -1.3
+    radius 0.6
+    material orange
+
+// A cup, which is a cone that gets wider.
+material copper metal
+    color 0.8 0.45 0.35
+    roughness 0.3
+cone
+    bottom 2 0 1.5
+    top 2 0.55 1.5
+    radius 0.25
+    top_radius 0.4
+    material copper
+
+material glass glass
+    index 1.5
+sphere
+    center -0.1 0.65 0.6
+    radius 0.65
+    material glass
+
+// A pyramid with three sides; its bottom is on the floor.
+material red matt
+    color 0.7 0.12 0.08
+triangle
+    a 0.85 0 1.8
+    b 1.45 0 1.05
+    c 0.95 0.8 1.25
+    material red
+
+triangle
+    a 1.45 0 1.05
+    b 0.5 0 0.95
+    c 0.95 0.8 1.25
+    material red
+
+triangle
+    a 0.5 0 0.95
+    b 0.85 0 1.8
+    c 0.95 0.8 1.25
+    material red
+
+// Balls from near to far, which show where the focus is.
+material ball1 matt
+    color 0.8 0.75 0.15
+sphere
+    center -1.2 0.16 3.2
+    radius 0.16
+    material ball1
+
+material ball2 matt
+    color 0.8 0.65 0.25
+sphere
+    center -2 0.16 1.4
+    radius 0.16
+    material ball2
+
+material ball3 matt
+    color 0.8 0.55 0.35
+sphere
+    center -2.8 0.16 -0.4
+    radius 0.16
+    material ball3
+
+material ball4 matt
+    color 0.8 0.45 0.45
+sphere
+    center -3.6 0.16 -2.2
+    radius 0.16
+    material ball4
+
+material ball5 matt
+    color 0.8 0.35 0.55
+sphere
+    center -4.4 0.16 -4
+    radius 0.16
+    material ball5
+
+material ball6 matt
+    color 0.8 0.25 0.65
+sphere
+    center -5.2 0.16 -5.8
+    radius 0.16
+    material ball6
+
+material ball7 matt
+    color 0.8 0.15 0.75
+sphere
+    center -6 0.16 -7.6
+    radius 0.16
+    material ball7
