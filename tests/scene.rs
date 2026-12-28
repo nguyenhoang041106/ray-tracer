@@ -353,6 +353,11 @@ fn mistakes_are_named_with_their_line() {
         ("picture\n    rays 5000000000".into(), 2, "\"5000000000\""),
         ("picture\n    bounces -1".into(), 2, "\"-1\""),
         ("camera\n    to 0 0 0".into(), 1, "different places"),
+        (
+            "camera\n    from 1 2 3\n    to 1 2 3".into(),
+            1,
+            "different places",
+        ),
         ("camera\n    up 0 0 1".into(), 1, "up"),
         ("camera\n    up 0 0 0".into(), 1, "up"),
         ("camera\n    view 0".into(), 1, "180"),
@@ -393,6 +398,8 @@ fn mistakes_are_named_with_their_line() {
         ),
         ("material it glass\n    index 0".into(), 2, "above 0"),
         ("material it light\n    color -1 0 0".into(), 2, "0 or more"),
+        ("material it light\n    color 0 -1 0".into(), 2, "0 or more"),
+        ("material it light\n    color 0 0 -1".into(), 2, "0 or more"),
         (
             "material it light\n    color checks 1 1 1 1 1 1 1".into(),
             2,
@@ -603,6 +610,7 @@ fn numbers_at_the_limits_can_be_used() {
         "picture\n size 1 1",
         "picture\n size 100000000 1",
         "picture\n size 1 100000000",
+        "camera\n from 1 2 3\n to -1 -2 -3",
         "camera\n focus 1000000000",
         "camera\n focus 0.000000001",
         // The corners are in line with the origin, but not with each other.
@@ -615,4 +623,23 @@ fn numbers_at_the_limits_can_be_used() {
             panic!("{error} in\n{text}");
         }
     }
+}
+
+/// The guide names these values.
+#[test]
+fn what_is_left_out_has_its_usual_value() {
+    let written = read(
+        "picture\n size 960 540\n rays 100\n bounces 50\n seed 1\n\
+         camera\n from 0 0 0\n to 0 0 -1\n up 0 1 0\n view 40\n lens 0\n focus 1\n\
+         sky\n below 1 1 1\n above 0.5 0.7 1\n\
+         material it glass\n index 1.5\n\
+         plane\n point 0 0 0\n out 0 1 0\n material it\n\
+         sphere\n center 0 0 0\n radius 1\n material it",
+    );
+    let short = "plane\n material it\nsphere\n radius 1\n material it\nmaterial it glass";
+    for kinds in ["", "picture\ncamera\nsky\n"] {
+        let left_out = read(&format!("{kinds}{short}"));
+        assert_eq!(format!("{left_out:?}"), format!("{written:?}"));
+    }
+    assert!(written.is_ok());
 }

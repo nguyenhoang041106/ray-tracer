@@ -121,7 +121,10 @@ fn what_is_not_a_picture_is_refused() {
         (b"P6\n0 1\n255\n", "no pixels"),
         (b"P6\n1 1\n65535\n\0\0\0\0\0\0", "255"),
         (b"P6\n1 1\n0\n\0\0\0", "255"),
+        (b"P6\n1 1\n256\n\0\0\0", "255"),
         (b"P6\n99999999 99999999\n255\n\0\0\0", "too large"),
+        (b"P6\n1 999999999\n255\n\0\0\0", "too large"),
+        (b"P6\n999999999 1\n255\n\0\0\0", "too large"),
         (
             b"P6\n99999999999999999999999 1\n255\n\0\0\0",
             "whole number",
@@ -207,6 +210,8 @@ fn a_broken_png_is_refused() {
         (png(&good, &changed(3, 3)), "damaged"),
         (png(&good, &changed(2, 7)), "damaged"),
         (png(&good, &changed(12, 0)), "damaged"),
+        // Four codes of one bit each.
+        (png(&good, b"\x78\x01\x05\x00\x92\x04"), "damaged"),
         (
             png(
                 &good,
