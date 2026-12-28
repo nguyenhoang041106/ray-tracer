@@ -7,6 +7,7 @@ use ray_tracer::render::{Settings, render, render_pixel, trace};
 use ray_tracer::rng::Rng;
 use ray_tracer::sample;
 use ray_tracer::shapes::{Block, Cone, Sphere};
+use ray_tracer::texture::Texture;
 use ray_tracer::vec3::{Color, Vec3};
 use ray_tracer::world::{Sky, World};
 use std::collections::HashSet;
@@ -25,7 +26,7 @@ const SMALL: Settings = Settings {
 
 /// Sends every ray one way only, so that a test knows what to expect.
 const MIRROR: Material = Material::Metal {
-    color: ORANGE,
+    color: Texture::Plain(ORANGE),
     roughness: 0.0,
 };
 

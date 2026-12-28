@@ -3,14 +3,15 @@
 use crate::object::Hit;
 use crate::ray::Ray;
 use crate::rng::Rng;
+use crate::texture::Texture;
 use crate::vec3::{Color, Vec3};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Material {
     /// Like paper or chalk: sends light everywhere, most of it straight up.
-    Matt { color: Color },
+    Matt { color: Texture },
     /// A mirror at roughness 0, and more and more blurred up to 1.
-    Metal { color: Color, roughness: f64 },
+    Metal { color: Texture, roughness: f64 },
     /// Clear, and bends light by its index of refraction: about 1.5 for
     /// window glass, 1.33 for water, 2.4 for diamond. The index is relative
     /// to what is around it, so a bubble of air in glass has 1 / 1.5.
@@ -22,19 +23,22 @@ pub enum Material {
 
 impl Material {
     /// Panics if a part of the colour is not between 0 and 1.
-    pub fn matt(color: Color) -> Material {
-        check_color(color);
-        Material::Matt { color }
+    pub fn matt(color: impl Into<Texture>) -> Material {
+        Material::Matt {
+            color: color.into(),
+        }
     }
 
     /// Panics if the roughness or a part of the colour is not between 0 and 1.
-    pub fn metal(color: Color, roughness: f64) -> Material {
-        check_color(color);
+    pub fn metal(color: impl Into<Texture>, roughness: f64) -> Material {
         assert!(
             (0.0..=1.0).contains(&roughness),
             "the roughness of metal must be from 0 to 1, not {roughness}"
         );
-        Material::Metal { color, roughness }
+        Material::Metal {
+            color: color.into(),
+            roughness,
+        }
     }
 
     /// Panics if the index is not a number above zero.
@@ -59,8 +63,9 @@ impl Material {
     /// Where to look for the light that this surface sends back along the
     /// ray, and how much of each colour arrives. `None` if there is none.
     pub fn scatter(&self, ray: Ray, hit: &Hit, rng: &mut Rng) -> Option<(Color, Ray)> {
-        let (color, direction) = match *self {
+        let (color, direction) = match self {
             Material::Matt { color } => {
+                let color = color.color(hit);
                 // A point on a ball that lies on the surface: this follows
                 // Lambert's cosine law.
                 let direction = hit.normal + rng.unit_vector();
@@ -70,15 +75,18 @@ impl Material {
                     (color, direction.unit())
                 }
             }
-            Material::Metal { color, roughness } => {
+            &Material::Metal {
+                ref color,
+                roughness,
+            } => {
                 let mirrored = ray.direction.unit().reflect(hit.normal);
                 let direction = (mirrored + rng.unit_vector() * roughness).unit();
                 if direction.dot(hit.normal) <= 0.0 {
                     return None;
                 }
-                (color, direction)
+                (color.color(hit), direction)
             }
-            Material::Glass { index } => {
+            &Material::Glass { index } => {
                 let ratio = if hit.front_face { 1.0 / index } else { index };
                 let incoming = ray.direction.unit();
                 let cos = (-incoming.dot(hit.normal)).min(1.0);
@@ -111,12 +119,4 @@ pub fn reflectance(cos: f64, ratio: f64) -> f64 {
     let across = (ratio * cos - cos_beyond) / (ratio * cos + cos_beyond);
     let parallel = (cos - ratio * cos_beyond) / (cos + ratio * cos_beyond);
     (across * across + parallel * parallel) / 2.0
-}
-
-fn check_color(color: Color) {
-    let valid = |part| (0.0..=1.0).contains(&part);
-    assert!(
-        valid(color.x) && valid(color.y) && valid(color.z),
-        "each part of a colour must be between 0 and 1, not {color:?}"
-    );
 }

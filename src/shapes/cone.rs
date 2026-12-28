@@ -1,6 +1,7 @@
 //! Cones with or without a tip, and cylinders, which are cones that do not
 //! get narrower. All of them are closed at both ends.
 
+use super::right_and_up;
 use super::span::Span;
 use crate::bounds::Bounds;
 use crate::ray::Ray;
@@ -144,6 +145,25 @@ impl Cone {
         let out = turned(cos, sin);
         let point = self.bottom + self.axis * height + out * radius;
         (point, (out - self.axis * self.growth).unit())
+    }
+
+    /// Once around the side, and on each end the round piece from the middle
+    /// of the picture.
+    pub fn picture_place(&self, point: Vec3, outward: Vec3) -> (f64, f64) {
+        let from_bottom = point - self.bottom;
+        for (end, radius) in [
+            (-self.axis, self.bottom_radius),
+            (self.axis, self.top_radius()),
+        ] {
+            if outward == end {
+                let (right, up) = right_and_up(outward);
+                let place = |way: Vec3| 0.5 + from_bottom.dot(way) / (2.0 * radius);
+                return (place(right), place(up));
+            }
+        }
+        let (right, back) = right_and_up(self.axis);
+        let angle = outward.dot(right).atan2(-outward.dot(back));
+        (0.5 + angle / TAU, from_bottom.dot(self.axis) / self.height)
     }
 
     /// Where the ray is closer to the axis than the side is, if it were

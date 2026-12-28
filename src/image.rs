@@ -1,5 +1,6 @@
 //! A finished picture, still as amounts of light.
 
+use crate::srgb;
 use crate::vec3::Color;
 use std::sync::Mutex;
 use std::thread;
@@ -67,19 +68,7 @@ impl Image {
         self.pixels
             .iter()
             .flat_map(|color| [color.x, color.y, color.z])
-            .map(srgb_byte)
+            .map(srgb::from_light)
             .collect()
     }
-}
-
-/// Screens do not show twice the light for twice the number. The sRGB
-/// standard says which number stands for which amount of light.
-fn srgb_byte(light: f64) -> u8 {
-    let light = light.clamp(0.0, 1.0);
-    let encoded = if light <= 0.003_130_8 {
-        12.92 * light
-    } else {
-        1.055 * light.powf(1.0 / 2.4) - 0.055
-    };
-    (encoded * 255.0).round() as u8
 }

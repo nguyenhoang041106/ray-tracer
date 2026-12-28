@@ -2,6 +2,7 @@
 //! They have no thickness, so glass makes no sense for them. The side they
 //! call "out" is the one that the direction across them points to.
 
+use super::right_and_up;
 use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::rng::Rng;
@@ -45,6 +46,12 @@ impl Plane {
     pub fn random_point(&self, _: &mut Rng) -> (Vec3, Vec3) {
         panic!("no point of an endless plane can be picked at random");
     }
+
+    /// One picture after another, each 1 wide and high.
+    pub fn picture_place(&self, point: Vec3, _: Vec3) -> (f64, f64) {
+        let (right, up) = right_and_up(self.normal);
+        (point.dot(right), point.dot(up))
+    }
 }
 
 /// Four corners with opposite sides parallel, such as a rectangle.
@@ -82,6 +89,12 @@ impl Quad {
         let [corner, a, _, b] = self.corners;
         let point = corner + (a - corner) * rng.unit() + (b - corner) * rng.unit();
         (point, self.plane.normal)
+    }
+
+    /// The picture fills it, wide along the first side.
+    pub fn picture_place(&self, point: Vec3, _: Vec3) -> (f64, f64) {
+        let [corner, a, _, b] = self.corners;
+        along_sides(point - corner, a - corner, b - corner)
     }
 }
 
@@ -124,6 +137,13 @@ impl Triangle {
         }
         (a + (b - a) * u + (c - a) * v, self.plane.normal)
     }
+
+    /// The picture is as wide and high as the first two sides, so there is
+    /// only half of it.
+    pub fn picture_place(&self, point: Vec3, _: Vec3) -> (f64, f64) {
+        let [a, b, c] = self.corners;
+        along_sides(point - a, b - a, c - a)
+    }
 }
 
 /// The direction at right angles to two sides, which must not be in line.
@@ -134,6 +154,17 @@ fn across(u: Vec3, v: Vec3) -> Vec3 {
         "two sides of a flat shape are in line, or one has no length"
     );
     normal
+}
+
+/// How many times to go along `u` and along `v` to get to a point in their
+/// plane.
+fn along_sides(point: Vec3, u: Vec3, v: Vec3) -> (f64, f64) {
+    let across = u.cross(v);
+    let size = across.length_squared();
+    (
+        point.cross(v).dot(across) / size,
+        u.cross(point).dot(across) / size,
+    )
 }
 
 /// Whether the line of the ray goes through the shape with these corners,

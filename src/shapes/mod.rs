@@ -6,6 +6,11 @@
 //!
 //! Lamps ask two more: how large is the surface, and can I have a place on it
 //! picked at random, everywhere with the same chance?
+//!
+//! Pictures on things ask the last one: which place of the picture is at this
+//! point? (0, 0) is its lower left corner and (1, 1) the upper right one, for
+//! someone who looks from outside. Each shape carries the picture in its own
+//! way.
 
 mod block;
 mod cone;
@@ -59,6 +64,14 @@ macro_rules! shapes {
                     $(Shape::$name(shape) => shape.random_point(rng),)*
                 }
             }
+
+            /// The place of a picture that is at a point of the surface,
+            /// where that is the way out.
+            pub fn picture_place(&self, point: Vec3, outward: Vec3) -> (f64, f64) {
+                match self {
+                    $(Shape::$name(shape) => shape.picture_place(point, outward),)*
+                }
+            }
         }
 
         $(impl From<$name> for Shape {
@@ -70,3 +83,16 @@ macro_rules! shapes {
 }
 
 shapes!(Sphere, Plane, Quad, Triangle, Block, Cone);
+
+/// To the right and up on a surface, for someone who looks at it from
+/// outside. Up is as close to +y as it can be; on floors it is -z, which is
+/// away from someone who looks that way.
+fn right_and_up(outward: Vec3) -> (Vec3, Vec3) {
+    let wanted = if outward.y.abs() < 0.9 {
+        Vec3::new(0.0, 1.0, 0.0)
+    } else {
+        Vec3::new(0.0, 0.0, -outward.y.signum())
+    };
+    let up = (wanted - outward * outward.dot(wanted)).unit();
+    (up.cross(outward), up)
+}

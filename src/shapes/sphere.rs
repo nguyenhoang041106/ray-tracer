@@ -4,7 +4,7 @@ use crate::bounds::Bounds;
 use crate::ray::Ray;
 use crate::rng::Rng;
 use crate::vec3::Vec3;
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sphere {
@@ -59,5 +59,12 @@ impl Sphere {
     pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
         let outward = rng.unit_vector();
         (self.center + outward * self.radius, outward)
+    }
+
+    /// Like a globe that carries a map, with the middle of the map at +z.
+    pub fn picture_place(&self, _: Vec3, outward: Vec3) -> (f64, f64) {
+        let across = outward.x.atan2(outward.z) / TAU;
+        let up = outward.y.clamp(-1.0, 1.0).asin() / PI;
+        (0.5 + across, 0.5 + up)
     }
 }

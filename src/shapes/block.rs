@@ -104,4 +104,24 @@ impl Block {
         let height = (point - self.center).dot(outward);
         (point + outward * (self.half[across] - height), outward)
     }
+
+    /// A whole picture on each side. It stands upright on the four that go
+    /// round.
+    pub fn picture_place(&self, point: Vec3, outward: Vec3) -> (f64, f64) {
+        let [width, height, depth] = self.axes;
+        let from_center = point - self.center;
+        // From -1 to 1 along each of them.
+        let x = from_center.dot(width) / self.half[0];
+        let y = from_center.dot(height) / self.half[1];
+        let z = from_center.dot(depth) / self.half[2];
+        let faces = |axis: Vec3| outward.dot(axis);
+        let (right, up) = if faces(height).abs() > 0.5 {
+            (x, -z * faces(height).signum())
+        } else if faces(depth).abs() > 0.5 {
+            (x * faces(depth).signum(), y)
+        } else {
+            (-z * faces(width).signum(), y)
+        };
+        ((right + 1.0) / 2.0, (up + 1.0) / 2.0)
+    }
 }
