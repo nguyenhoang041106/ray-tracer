@@ -327,3 +327,35 @@ fn a_lamp_can_not_take_light_away() {
 fn a_lamp_can_not_be_endlessly_bright() {
     Material::light(v(1.0, f64::INFINITY, 1.0));
 }
+
+/// In a hollow ball with a lamp in the middle, every place sends on the same
+/// light. A lamp with radius r is hit by the share r * r of what a hollow
+/// ball with radius 1 sends on, so light = color * (r * r * lamp + (1 - r * r)
+/// * light).
+#[test]
+fn a_closed_room_is_as_bright_as_the_formula_says() {
+    let (color, radius) = (v(0.9, 0.4, 0.1), 0.3);
+    let world = dark(vec![
+        Object::new(Sphere::new(Vec3::ZERO, 1.0), Material::matt(color)),
+        Object::new(
+            Sphere::new(Vec3::ZERO, radius),
+            Material::light(v(5.0, 5.0, 5.0)),
+        ),
+    ]);
+    let caught = radius * radius;
+    let light = |color: f64| 5.0 * caught * color / (1.0 - color * (1.0 - caught));
+    let expected = v(light(color.x), light(color.y), light(color.z));
+    let ray = Ray::new(v(0.5, 0.0, 0.0), v(0.3, 0.5, 0.6));
+    let seen = look(&world, ray, 1_000, 200_000);
+    assert_close(seen, expected, 0.005);
+}
+
+/// If every ray had to go on until its bounces are used up, this would take
+/// hours.
+#[test]
+fn a_ray_without_much_light_left_can_end() {
+    let grey = Material::matt(v(0.5, 0.5, 0.5));
+    let world = dark(vec![Object::new(Sphere::new(Vec3::ZERO, 1.0), grey)]);
+    let ray = Ray::new(Vec3::ZERO, v(0.3, 0.5, 0.6));
+    assert_eq!(look(&world, ray, u32::MAX, 100), Vec3::ZERO);
+}

@@ -44,6 +44,10 @@ impl Settings {
 /// ray that leaves a surface would else hit that same surface now and then.
 const NEAREST: f64 = 1e-6;
 
+/// A ray whose share of the light falls below this ends by chance. The rays
+/// that go on count for the ended ones too, so the picture gets no darker.
+const DIM: f64 = 0.1;
+
 /// The light that comes back along a ray. The ray is followed from surface to
 /// surface until it reaches a lamp or the sky, and every surface on the way
 /// takes its share of the light.
@@ -82,6 +86,15 @@ pub fn trace(world: &World, mut ray: Ray, bounces: u32, rng: &mut Rng) -> Color 
                 light += share * straight_from_a_lamp(world, &hit, rng);
             }
             sent_by_matt = Some(matt_density(&hit, next));
+        }
+        // Little of the light would come through from here on.
+        let most = share.x.max(share.y).max(share.z);
+        if most < DIM {
+            let chance = most / DIM;
+            if rng.unit() >= chance {
+                return light;
+            }
+            share = share / chance;
         }
         ray = next;
     }
