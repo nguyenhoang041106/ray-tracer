@@ -242,3 +242,26 @@ fn roughness_ends_at_one() {
 fn glass_needs_an_index_above_zero() {
     Material::glass(0.0);
 }
+
+/// Where the last light leaves the glass, it runs along the surface. Rounding
+/// must not make it more than that.
+#[test]
+fn glass_sends_every_ray_somewhere() {
+    let mut rng = Rng::new(3);
+    for index in [1.0, 1.5] {
+        for _ in 0..200_000 {
+            let normal = rng.unit_vector();
+            let along = normal.cross(rng.unit_vector()).unit();
+            let sin = (1.0 - 1e-16 * 10.0_f64.powf(8.0 * rng.unit())) / index;
+            let direction = along * sin - normal * (1.0 - sin * sin).sqrt();
+            let ray = Ray::new(-direction, direction);
+            let hit = Hit {
+                normal,
+                ..floor(false)
+            };
+            let scattered = Material::glass(index).scatter(ray, &hit, &mut rng);
+            let length = scattered.unwrap().1.direction.length();
+            assert!((length - 1.0).abs() < 1e-9, "{ray:?}");
+        }
+    }
+}

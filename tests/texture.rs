@@ -284,6 +284,12 @@ fn no_picture_is_mirrored_from_outside() {
 }
 
 #[test]
+fn a_tip_shows_the_middle_of_a_picture() {
+    let cone = Shape::from(Cone::new(Vec3::ZERO, UP, 1.0, 0.0));
+    assert_eq!(cone.picture_place(UP, UP), (0.5, 0.5));
+}
+
+#[test]
 fn a_picture_repeats_as_often_as_it_should() {
     // Red on the left and blue on the right.
     let picture = Arc::new(Picture::new(2, 1, vec![[255, 0, 0], [0, 0, 255]]));

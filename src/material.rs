@@ -96,7 +96,8 @@ impl Material {
                     incoming.reflect(hit.normal)
                 } else {
                     let along = (incoming + hit.normal * cos) * ratio;
-                    along - hit.normal * (1.0 - along.length_squared()).sqrt()
+                    // Rounding could make it a little longer than 1.
+                    along - hit.normal * (1.0 - along.length_squared()).max(0.0).sqrt()
                 };
                 (Vec3::new(1.0, 1.0, 1.0), direction.unit())
             }

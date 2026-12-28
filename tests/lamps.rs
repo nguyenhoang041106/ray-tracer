@@ -359,3 +359,14 @@ fn a_ray_without_much_light_left_can_end() {
     let ray = Ray::new(Vec3::ZERO, v(0.3, 0.5, 0.6));
     assert_eq!(look(&world, ray, u32::MAX, 100), Vec3::ZERO);
 }
+
+/// So far away, rounding puts every point of the lamp into its centre, from
+/// where no direction leads out.
+#[test]
+fn a_lamp_too_small_for_its_distance_does_no_harm() {
+    let world = over_the_floor(Sphere::new(v(1e9, 1e9, 1e9), 1e-9));
+    for place in 0..1_000 {
+        let color = look(&world, onto_the_floor(place as f64, 0.0), 1, 100);
+        assert_close(color, Vec3::ZERO, 1e-9);
+    }
+}

@@ -157,6 +157,9 @@ impl Cone {
         ] {
             if outward == end {
                 let (right, up) = right_and_up(outward);
+                if radius == 0.0 {
+                    return (0.5, 0.5);
+                }
                 let place = |way: Vec3| 0.5 + from_bottom.dot(way) / (2.0 * radius);
                 return (place(right), place(up));
             }

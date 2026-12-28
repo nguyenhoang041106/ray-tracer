@@ -60,6 +60,9 @@ impl Lamps {
         let way = ray.direction * hit.t;
         let distance = way.length();
         let cos = hit.normal.dot(way).abs() / distance;
+        if cos.is_nan() {
+            return f64::INFINITY; // The lamp is too small to have sides.
+        }
         brightness(hit.object) / self.power() * distance * distance / cos
     }
 }
