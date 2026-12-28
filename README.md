@@ -6,7 +6,7 @@ A ray tracer in Rust. It reads a scene from a text file and draws it by followin
 
 ## Run it
 
-Needs [Rust](https://rustup.rs) 1.85 or newer, nothing else:
+Needs [Rust](https://rustup.rs) 1.85 or newer, nothing else. On Windows, Rust itself needs Microsoft's C++ build tools, and its installer offers to get them.
 
 ```
 cargo run --release -- scenes/room.txt picture.png

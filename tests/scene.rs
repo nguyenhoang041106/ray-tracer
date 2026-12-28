@@ -165,8 +165,8 @@ fn every_texture_can_be_used() {
 
     let image = Image::from_fn(3, 2, 1, |x, y| v(x as f64 / 2.0, y as f64, 0.0));
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
-    let name = "a picture // of nothing.png";
-    fs::create_dir_all(folder.join("a picture ")).unwrap();
+    let name = "a picture// of nothing.png";
+    fs::create_dir_all(folder.join("a picture")).unwrap();
     fs::write(folder.join(name), png::encode(&image)).unwrap();
     let picture = Arc::new(Picture::read(&png::encode(&image)).unwrap());
     assert_eq!(
@@ -609,7 +609,8 @@ fn files_from_windows_can_be_read() {
 
 #[test]
 fn the_example_in_the_guide_can_be_read() {
-    let guide = include_str!("../README.md");
+    // Git can give files other line endings on Windows.
+    let guide = include_str!("../README.md").replace("\r\n", "\n");
     let example = guide.split("```").find(|part| part.contains("\ncamera\n"));
     let scene = Scene::read(example.unwrap(), Path::new("")).unwrap();
     assert_eq!(scene.objects.len(), 3);

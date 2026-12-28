@@ -79,7 +79,7 @@ What is simplified, on purpose:
 
 ## Not done or not known
 
-- Built and run on Linux only, not yet on Windows.
+- Not tried on a real Windows computer. A Windows program, built on Linux with Rust's target `x86_64-pc-windows-gnu`, passes all 217 tests in Wine 9.0, which runs Windows programs on Linux, and draws both scenes there exactly as the Linux program does. Two tests had to be changed for that, not the program: one used a folder name that Windows does not allow, the other took for granted how lines end in the README.
 - Rust 1.85 to 1.100 is known only from both ends; the versions in between were not tried.
 - Pictures with few rays per pixel are grainy, most of all behind glass.
 - PNG files are not compressed: 960 by 540 pixels take 1.5 MB.
