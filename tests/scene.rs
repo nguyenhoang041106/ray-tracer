@@ -540,3 +540,18 @@ fn no_scene_makes_the_reader_panic() {
     }
     assert!(accepted > 500, "{accepted}");
 }
+
+#[test]
+fn the_scenes_that_come_with_the_program_can_be_read() {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/scenes")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ending| ending == "txt") {
+            let scene = Scene::open(&path).unwrap();
+            assert!(!scene.objects.is_empty());
+            names.push(path.file_stem().unwrap().to_str().unwrap().to_string());
+        }
+    }
+    names.sort();
+    assert_eq!(names, ["room", "shapes"]);
+}
