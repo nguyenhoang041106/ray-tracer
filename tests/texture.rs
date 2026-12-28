@@ -230,6 +230,19 @@ fn each_shape_has_its_own_way_to_carry_a_picture() {
     near(plane(FRONT), v(3.25, -2.5, 9.0), FRONT, (3.25, -2.5));
     near(plane(RIGHT), v(9.0, 2.5, -3.0), RIGHT, (3.0, 2.5));
 
+    // Neither larger nor smaller where it leans, and still upright.
+    let start = v(9.0, 9.0, 9.0);
+    for (outward, right, up) in [
+        (v(0.0, 0.6, 0.8), RIGHT, v(0.0, 0.8, -0.6)),
+        (v(0.8, 0.6, 0.0), -FRONT, v(-0.6, 0.8, 0.0)),
+        (v(0.0, 0.96, 0.28), RIGHT, v(0.0, 0.28, -0.96)),
+    ] {
+        let shape: Shape = plane(outward);
+        let (x, y) = shape.picture_place(start, outward);
+        let point = start + right * 0.25 + up * 0.5;
+        near(shape, point, outward, (x + 0.25, y + 0.5));
+    }
+
     // A whole picture on each side of a block.
     let block = Shape::from(Block::new(center, v(1.0, 4.0, 6.0)));
     let at = |x, y, z| center + v(x, y, z);

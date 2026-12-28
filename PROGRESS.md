@@ -10,15 +10,15 @@
 
 ## State after batch 5
 
-- Version 1.0.0. @TESTS@ tests pass, and Clippy has no remarks. It builds and passes its tests with Rust 1.85, the oldest version that it promises, and with 1.100.
+- Version 1.0.0. 217 tests pass, and Clippy has no remarks. It builds and passes its tests with Rust 1.85, the oldest version that it promises, and with 1.100.
 - New: lamps of any shape; checks, marble and pictures from PNG and PPM files; scene files, with mistakes named by their line; the command takes a scene and a picture. `scenes/room.txt` shows the new things, `scenes/shapes.txt` is the scene that was built in before.
-- The room, 960 by 540 pixels, takes about 50 seconds with its 200 rays for each pixel on the 4 cores of the build computer, and 4 minutes with the 1000 of the picture in the guide. It takes longer than the open scene because light bounces about in it. `scenes/shapes.txt` takes 5 to 6 seconds with its 100 rays, as before.
+- The room, 960 by 540 pixels, takes 53 seconds with its 200 rays for each pixel on the 4 cores of the build computer, and 4 minutes with the 1000 of the picture in the guide. It takes longer than the open scene because light bounces about in it. `scenes/shapes.txt` takes 5 to 6 seconds with its 100 rays, as before.
 - Known results come out right: a lamp in the form of a ball lights the floor as the formula says, and a closed round room is as bright as the formula for its colour and lamp says. Each shape used as a lamp gives as much light by the rays that go straight to it as by rays that find it by chance.
 - Both scenes were drawn a second time by the separate Python program, which now reads scene files with a reader of its own and finds lamps in another way (`tools/compare/picture.py`). For the room, with lamps dimmed so that nothing is brighter than white, 1000 rays for each of 96 by 54 squares: the average light is 0.02933 in both, and where chance plays a part the differences are 0.93 times what it explains. For the shapes, with 2000 rays: 1.02 times, and the average differs by 0.0001 of 1, which is the rounding of the file.
 - The change to scene files did not change the picture: with the same numbers, the old scene came out the same bit for bit.
-- PNG files of every kind but interlaced are read; larger ones were compared with what Pillow reads, and all pixels were the same.
-- 30,000 random scenes were drawn, half of them with very large and very small numbers. That showed three flaws, fixed now, which could each give a black pixel: glass where the ray leaves along the surface (the only one likely in an ordinary scene, and then rarely), a picture on the tip of a cone, and a lamp too small for its distance.
-- @MUTANTS@
+- PNG files of every kind but interlaced are read. 300 random ones came out exactly as Pillow, a widely used library, reads them.
+- More than 40,000 random scenes were drawn, over half of them with very large and very small numbers. That showed three flaws, fixed now, which could each give a black pixel: glass where the ray leaves along the surface (the only one likely in an ordinary scene, and then rarely), a picture on the tip of a cone, and a lamp too small for its distance. Afterwards none of 11,912 such scenes had a broken pixel.
+- 1306 small mistakes were planted in the files that are new or that lamps, textures and scenes use. The tests notice 1139 of them, 78 do not compile, and 89 pass: they change nothing that can be seen, such as a tie or the space set aside in advance, or concern the wording or a limit that has no exact value. Seven tests were added on the way for gaps that this showed; none of them found a mistake in the program.
 
 What is simplified, on purpose:
 
