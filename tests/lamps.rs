@@ -286,6 +286,46 @@ fn light_by_way_of_a_mirror_counts_in_full() {
 }
 
 #[test]
+fn only_lamps_with_an_end_are_picked() {
+    let lamp = Object::new(Sphere::new(UP * 5.0, 1.0), Material::light(LIGHT));
+    let world = dark(vec![
+        Object::new(Plane::new(UP * 9.0, -UP), Material::light(LIGHT)),
+        Object::new(Sphere::new(Vec3::ZERO, 1.0), Material::matt(ORANGE)),
+        lamp.clone(),
+        Object::new(Sphere::new(-UP * 5.0, 1.0), Material::glass(1.5)),
+    ]);
+    let mut rng = Rng::new(3);
+    for _ in 0..100 {
+        assert_eq!(world.pick_lamp(&mut rng), Some(&lamp));
+    }
+}
+
+/// So that rays go where most of the light is.
+#[test]
+fn lamps_that_give_more_light_are_picked_more_often() {
+    let lamp = |x: f64, radius: f64, color| {
+        Object::new(Sphere::new(v(x, 0.0, 0.0), radius), Material::light(color))
+    };
+    // They give 1, 4, 3 and 3 parts of the light.
+    let lamps = vec![
+        lamp(0.0, 1.0, v(1.0, 1.0, 1.0)),
+        lamp(9.0, 2.0, v(1.0, 1.0, 1.0)),
+        lamp(20.0, 1.0, v(0.0, 9.0, 0.0)),
+        lamp(30.0, 1.0, v(4.0, 0.0, 5.0)),
+    ];
+    let world = dark(lamps.clone());
+    let mut rng = Rng::new(4);
+    let mut picked = [0; 4];
+    for _ in 0..11_000 {
+        let lamp = world.pick_lamp(&mut rng);
+        picked[lamps.iter().position(|one| Some(one) == lamp).unwrap()] += 1;
+    }
+    for (times, expected) in picked.into_iter().zip([1000, 4000, 3000, 3000_i32]) {
+        assert!((times - expected).abs() < 250, "{picked:?}");
+    }
+}
+
+#[test]
 fn an_endless_lamp_is_found_by_chance() {
     let ceiling = Plane::new(UP * 2.0, UP);
     let world = over_the_floor(ceiling);

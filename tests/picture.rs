@@ -64,6 +64,18 @@ fn every_kind_of_png_is_read() {
     for name in ["rgb-stored", "rgb-fixed", "rgb-pieces"] {
         check(name, |x, y| [0, 1, 2].map(|c| sample(x, y, c, 8)));
     }
+    check("rgb-filters", |x, y| {
+        [0, 1, 2].map(|c| ((x * 7 + y * 13 + c * 50 + x * y) % 4) as u8)
+    });
+}
+
+/// One row with copies of every length from every distance, and codes of
+/// every length. Its checksum shows that all of it is right.
+#[test]
+fn every_way_to_pack_is_unpacked() {
+    let picture = Picture::read(&file("gray-copies")).unwrap();
+    assert_eq!((picture.width(), picture.height()), (33291, 1));
+    assert_eq!(picture.pixel(33290, 0), [45; 3]);
 }
 
 fn some_image() -> Image {
@@ -167,6 +179,14 @@ fn a_broken_png_is_refused() {
         (png(&header(0, 1, [8, 0, 0, 0, 0]), PIXEL), "no pixels"),
         (
             png(&header(u32::MAX, u32::MAX, [8, 0, 0, 0, 0]), PIXEL),
+            "too large",
+        ),
+        (
+            png(&header(1, u32::MAX, [8, 0, 0, 0, 0]), PIXEL),
+            "too large",
+        ),
+        (
+            png(&header(u32::MAX, 1, [8, 0, 0, 0, 0]), PIXEL),
             "too large",
         ),
         (png(&header(1, 1, [8, 0, 0, 0, 1]), PIXEL), "interlaced"),
@@ -293,4 +313,28 @@ fn a_picture_shows_the_light_that_its_numbers_stand_for() {
     // The sRGB formula, worked out by hand.
     let expected = Vec3::new(0.502886458033, 0.003035269835, 1.0);
     assert_close(picture.color_at(0.3, 0.6), expected);
+}
+
+#[test]
+fn a_long_row_of_pixels_is_mixed_in_pairs() {
+    let grays = [0, 255, 0, 255, 255].map(|gray| [gray; 3]);
+    for picture in [
+        Picture::new(5, 1, grays.to_vec()),
+        Picture::new(1, 5, grays.iter().rev().copied().collect()),
+    ] {
+        for (place, expected) in [(0.1, 0.0), (0.4, 0.5), (0.55, 0.25), (0.7, 1.0), (0.8, 1.0)] {
+            let color = if picture.width() == 5 {
+                picture.color_at(place, 0.5)
+            } else {
+                picture.color_at(0.5, place)
+            };
+            assert_close(color, Vec3::new(expected, expected, expected));
+        }
+    }
+}
+
+#[test]
+#[should_panic]
+fn a_picture_with_too_few_pixels_is_refused() {
+    Picture::new(2, 2, vec![[0; 3]; 3]);
 }

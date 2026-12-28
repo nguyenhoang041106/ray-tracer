@@ -69,6 +69,22 @@ fn checks_change_at_every_step_along_each_axis() {
     }
 }
 
+/// A thing looks as if it were cut from a pile of cubes: each side shows the
+/// cubes that are in it, and not those that would be in front of it.
+#[test]
+fn checks_show_what_is_inside() {
+    let checks = Texture::checks(RED, BLUE, 1.0);
+    let block = Block::new(v(0.5, 0.5, 0.5), v(1.0, 1.0, 1.0));
+    let object = Object::new(block, Material::matt(checks.clone()));
+    for way in [UP, RIGHT, FRONT, -UP, -RIGHT, -FRONT] {
+        let center = v(0.5, 0.5, 0.5);
+        assert_eq!(color(block, &checks, center + way * 0.5, way), RED);
+        // The same from within.
+        let hit = object.hit(Ray::new(center, way), 0.0, 9.0).unwrap();
+        assert_eq!(checks.color(&hit), RED);
+    }
+}
+
 /// The floor at height 0 is exactly between two layers of checks. Rounding
 /// must not decide which one shows.
 #[test]
@@ -306,6 +322,12 @@ fn a_picture_repeats_as_often_as_it_should() {
     assert_eq!(at(3.0, 1.0, 5.6), BLUE);
     // The far edge belongs to the last copy.
     assert_eq!(at(1.0, 1.0, 6.0), BLUE);
+    // The same upward, with red below.
+    let high = Arc::new(Picture::new(1, 2, vec![[0, 0, 255], [255, 0, 0]]));
+    let texture = Texture::picture(high, 1.0, 3.0);
+    for (y, expected) in [(0.05, RED), (0.28, BLUE), (0.38, RED), (0.95, BLUE)] {
+        assert_eq!(color(wall, &texture, v(1.0, y, 0.0), FRONT), expected);
+    }
     // On planes, places can be below 0.
     let plane = Plane::new(Vec3::ZERO, FRONT);
     let texture = Texture::picture(picture, 1.0, 1.0);
