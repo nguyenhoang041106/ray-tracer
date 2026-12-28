@@ -96,3 +96,25 @@ fn a_reflection_turns_round_only_the_part_along_the_normal() {
     assert_eq!(falling.reflect(up), Vec3::new(3.0, 2.0, 1.0));
     assert_eq!(falling.reflect(-up), Vec3::new(3.0, 2.0, 1.0));
 }
+
+#[test]
+fn two_directions_across_another_are_at_right_angles() {
+    for direction in [
+        Vec3::new(1.0, 0.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(0.0, 0.0, 1.0),
+        Vec3::new(0.5, -2.0, 0.3).unit(),
+        Vec3::new(-3.0, 0.1, 0.2).unit(),
+    ] {
+        let (a, b) = direction.two_across();
+        for (one, other, expected) in [
+            (a, a, 1.0),
+            (b, b, 1.0),
+            (a, b, 0.0),
+            (a, direction, 0.0),
+            (b, direction, 0.0),
+        ] {
+            assert!((one.dot(other) - expected).abs() < 1e-15);
+        }
+    }
+}

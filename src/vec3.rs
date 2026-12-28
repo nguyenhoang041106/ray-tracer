@@ -46,6 +46,19 @@ impl Vec3 {
         self / self.length()
     }
 
+    /// Two directions at right angles to this one, which must have length 1,
+    /// and to each other.
+    pub fn two_across(self) -> (Vec3, Vec3) {
+        // Any direction will do that is not close to this one.
+        let other = if self.x.abs() < 0.5 {
+            Vec3::new(1.0, 0.0, 0.0)
+        } else {
+            Vec3::new(0.0, 1.0, 0.0)
+        };
+        let across = self.cross(other).unit();
+        (across, self.cross(across))
+    }
+
     /// The direction after bouncing off a mirror. The normal must have
     /// length 1; it does not matter to which side it points.
     pub fn reflect(self, normal: Vec3) -> Vec3 {

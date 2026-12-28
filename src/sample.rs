@@ -49,7 +49,7 @@ pub fn world() -> World {
     for i in 0..3 {
         objects.push(Object::new(
             Triangle::new(corners[i], corners[(i + 1) % 3], top),
-            red,
+            red.clone(),
         ));
     }
 

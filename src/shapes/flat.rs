@@ -4,6 +4,7 @@
 
 use crate::bounds::Bounds;
 use crate::ray::Ray;
+use crate::rng::Rng;
 use crate::vec3::Vec3;
 
 /// An endless flat surface.
@@ -36,6 +37,14 @@ impl Plane {
         let t = (self.point - ray.origin).dot(self.normal) / speed;
         (t_min < t && t < t_max).then_some((t, self.normal))
     }
+
+    pub fn area(&self) -> Option<f64> {
+        None
+    }
+
+    pub fn random_point(&self, _: &mut Rng) -> (Vec3, Vec3) {
+        panic!("no point of an endless plane can be picked at random");
+    }
 }
 
 /// Four corners with opposite sides parallel, such as a rectangle.
@@ -63,6 +72,17 @@ impl Quad {
         let hit = self.plane.hit(ray, t_min, t_max)?;
         passes_between(ray, &self.corners).then_some(hit)
     }
+
+    pub fn area(&self) -> Option<f64> {
+        let [corner, a, _, b] = self.corners;
+        Some((a - corner).cross(b - corner).length())
+    }
+
+    pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
+        let [corner, a, _, b] = self.corners;
+        let point = corner + (a - corner) * rng.unit() + (b - corner) * rng.unit();
+        (point, self.plane.normal)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,6 +107,22 @@ impl Triangle {
     pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<(f64, Vec3)> {
         let hit = self.plane.hit(ray, t_min, t_max)?;
         passes_between(ray, &self.corners).then_some(hit)
+    }
+
+    pub fn area(&self) -> Option<f64> {
+        let [a, b, c] = self.corners;
+        Some((b - a).cross(c - a).length() / 2.0)
+    }
+
+    pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
+        let [a, b, c] = self.corners;
+        let (mut u, mut v) = (rng.unit(), rng.unit());
+        // Half of the points are in the other half of a quad. Turning that
+        // half round its middle brings them here.
+        if u + v > 1.0 {
+            (u, v) = (1.0 - u, 1.0 - v);
+        }
+        (a + (b - a) * u + (c - a) * v, self.plane.normal)
     }
 }
 

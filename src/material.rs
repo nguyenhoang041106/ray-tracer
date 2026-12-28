@@ -5,7 +5,7 @@ use crate::ray::Ray;
 use crate::rng::Rng;
 use crate::vec3::{Color, Vec3};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Material {
     /// Like paper or chalk: sends light everywhere, most of it straight up.
     Matt { color: Color },
@@ -15,6 +15,9 @@ pub enum Material {
     /// window glass, 1.33 for water, 2.4 for diamond. The index is relative
     /// to what is around it, so a bubble of air in glass has 1 / 1.5.
     Glass { index: f64 },
+    /// Shines with this much light in all directions, however bright, and
+    /// sends back none that it gets.
+    Light { color: Color },
 }
 
 impl Material {
@@ -43,10 +46,20 @@ impl Material {
         Material::Glass { index }
     }
 
+    /// Panics if a part of the colour is below 0 or endless.
+    pub fn light(color: Color) -> Material {
+        let valid = |part: f64| part >= 0.0 && part.is_finite();
+        assert!(
+            valid(color.x) && valid(color.y) && valid(color.z),
+            "each part of the light of a lamp must be 0 or more, not {color:?}"
+        );
+        Material::Light { color }
+    }
+
     /// Where to look for the light that this surface sends back along the
     /// ray, and how much of each colour arrives. `None` if there is none.
-    pub fn scatter(self, ray: Ray, hit: &Hit, rng: &mut Rng) -> Option<(Color, Ray)> {
-        let (color, direction) = match self {
+    pub fn scatter(&self, ray: Ray, hit: &Hit, rng: &mut Rng) -> Option<(Color, Ray)> {
+        let (color, direction) = match *self {
             Material::Matt { color } => {
                 // A point on a ball that lies on the surface: this follows
                 // Lambert's cosine law.
@@ -79,6 +92,7 @@ impl Material {
                 };
                 (Vec3::new(1.0, 1.0, 1.0), direction.unit())
             }
+            Material::Light { .. } => return None,
         };
         Some((color, Ray::new(hit.point, direction)))
     }

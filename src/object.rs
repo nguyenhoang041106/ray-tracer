@@ -8,7 +8,7 @@ use crate::vec3::Vec3;
 
 /// Where a ray met a surface.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Hit {
+pub struct Hit<'a> {
     /// How far along the ray, in lengths of its direction.
     pub t: f64,
     pub point: Vec3,
@@ -17,13 +17,14 @@ pub struct Hit {
     pub normal: Vec3,
     /// Whether the ray came from outside.
     pub front_face: bool,
-    pub material: Material,
+    /// What was met.
+    pub object: &'a Object,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Object {
-    shape: Shape,
-    material: Material,
+    pub shape: Shape,
+    pub material: Material,
 }
 
 impl Object {
@@ -41,7 +42,7 @@ impl Object {
 
     /// The first place between `t_min` and `t_max` where the ray meets the
     /// surface, if there is one.
-    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit<'_>> {
         let (t, outward) = self.first_crossing(ray, t_min, t_max)?;
         Some(self.hit_at(ray, t, outward))
     }
@@ -52,14 +53,14 @@ impl Object {
     }
 
     /// All about a crossing that `first_crossing` found.
-    pub fn hit_at(&self, ray: Ray, t: f64, outward: Vec3) -> Hit {
+    pub fn hit_at(&self, ray: Ray, t: f64, outward: Vec3) -> Hit<'_> {
         let front_face = outward.dot(ray.direction) <= 0.0;
         Hit {
             t,
             point: ray.at(t),
             normal: if front_face { outward } else { -outward },
             front_face,
-            material: self.material,
+            object: self,
         }
     }
 }

@@ -4,7 +4,9 @@
 use super::span::Span;
 use crate::bounds::Bounds;
 use crate::ray::Ray;
+use crate::rng::Rng;
 use crate::vec3::Vec3;
+use std::f64::consts::{PI, TAU};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cone {
@@ -51,9 +53,11 @@ impl Cone {
         // A disc reaches less far along an axis the more it faces it.
         let flat = |along: f64| (1.0 - along * along).max(0.0).sqrt();
         let reach = Vec3::new(flat(self.axis.x), flat(self.axis.y), flat(self.axis.z));
-        let top_radius = self.bottom_radius + self.growth * self.height;
         let bottom = Bounds::reaching(self.bottom, reach * self.bottom_radius);
-        let top = Bounds::reaching(self.bottom + self.axis * self.height, reach * top_radius);
+        let top = Bounds::reaching(
+            self.bottom + self.axis * self.height,
+            reach * self.top_radius(),
+        );
         Some(bottom.join(top))
     }
 
@@ -94,6 +98,52 @@ impl Cone {
             }
         };
         Some((skipped + t, outward))
+    }
+
+    fn top_radius(&self) -> f64 {
+        self.bottom_radius + self.growth * self.height
+    }
+
+    /// The sizes of the bottom, the top and the side.
+    fn areas(&self) -> [f64; 3] {
+        let (bottom, top) = (self.bottom_radius, self.top_radius());
+        let slant = self.height * (1.0 + self.growth * self.growth).sqrt();
+        [
+            PI * bottom * bottom,
+            PI * top * top,
+            PI * (bottom + top) * slant,
+        ]
+    }
+
+    pub fn area(&self) -> Option<f64> {
+        Some(self.areas().iter().sum())
+    }
+
+    pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
+        let [bottom, top, side] = self.areas();
+        let place = rng.unit() * (bottom + top + side);
+        let (across, other) = self.axis.two_across();
+        let turned = |x: f64, y: f64| across * x + other * y;
+        if place < bottom {
+            let (x, y) = rng.in_disc();
+            let point = self.bottom + turned(x, y) * self.bottom_radius;
+            return (point, -self.axis);
+        }
+        if place < bottom + top {
+            let (x, y) = rng.in_disc();
+            let middle = self.bottom + self.axis * self.height;
+            return (middle + turned(x, y) * self.top_radius(), self.axis);
+        }
+        // The square of the radius is spread evenly between those of the
+        // ends, since each ring is as large as its radius.
+        let (low, high) = (self.bottom_radius, self.top_radius());
+        let part = 1.0 - rng.unit(); // Never 0, where a tip can be.
+        let radius = (low * low + part * (high * high - low * low)).sqrt();
+        let height = self.height * part * (low + high) / (low + radius);
+        let (sin, cos) = (TAU * rng.unit()).sin_cos();
+        let out = turned(cos, sin);
+        let point = self.bottom + self.axis * height + out * radius;
+        (point, (out - self.axis * self.growth).unit())
     }
 
     /// Where the ray is closer to the axis than the side is, if it were

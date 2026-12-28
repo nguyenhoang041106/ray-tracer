@@ -70,7 +70,7 @@ fn the_usual_sky_is_white_below_and_blue_above() {
 // Finding the nearest thing quickly. The answers must be exactly those of
 // trying one thing after another.
 
-fn one_by_one(objects: &[Object], ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
+fn one_by_one(objects: &[Object], ray: Ray, t_min: f64, t_max: f64) -> Option<Hit<'_>> {
     let mut nearest: Option<Hit> = None;
     for object in objects {
         let limit = nearest.map_or(t_max, |hit| hit.t);
@@ -217,10 +217,10 @@ fn an_endless_thing_wins_only_if_it_comes_first() {
             Vec3::new(0.0, 2.0, 0.0),
         ),
     );
-    for objects in [vec![floor, tile], vec![tile, floor]] {
+    for objects in [vec![floor.clone(), tile.clone()], vec![tile, floor]] {
         let first = objects[0].hit(forward(), 0.0, INF);
         assert!(first.is_some());
-        assert_eq!(World::new(objects).hit(forward(), 0.0, INF), first);
+        assert_eq!(World::new(objects.clone()).hit(forward(), 0.0, INF), first);
     }
 }
 
@@ -288,13 +288,13 @@ fn many_things_take_little_longer_than_few() {
             Ray::new(origin, somewhere(&mut rng, 10.0) - origin)
         })
         .collect();
-    let time = |find: &dyn Fn(Ray) -> Option<Hit>| {
+    let time = |find: &dyn Fn(Ray) -> bool| {
         let start = Instant::now();
-        let hits = rays.iter().filter(|&&ray| find(ray).is_some()).count();
+        let hits = rays.iter().filter(|&&ray| find(ray)).count();
         (hits, start.elapsed().as_secs_f64())
     };
-    let (slow_hits, slow) = time(&|ray| one_by_one(&objects, ray, 0.0, INF));
-    let (hits, quick) = time(&|ray| world.hit(ray, 0.0, INF));
+    let (slow_hits, slow) = time(&|ray| one_by_one(&objects, ray, 0.0, INF).is_some());
+    let (hits, quick) = time(&|ray| world.hit(ray, 0.0, INF).is_some());
     assert_eq!(hits, slow_hits);
     // In fact it is hundreds of times.
     assert!(

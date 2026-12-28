@@ -21,7 +21,8 @@ fn forward() -> Ray {
 
 #[test]
 fn a_ray_hits_the_near_side() {
-    let hit = unit_sphere_ahead().hit(forward(), 0.0, INF).unwrap();
+    let ball = unit_sphere_ahead();
+    let hit = ball.hit(forward(), 0.0, INF).unwrap();
     assert_eq!(hit.t, 4.0);
     assert_eq!(hit.point, Vec3::new(0.0, 0.0, -4.0));
     assert_eq!(hit.normal, Vec3::new(0.0, 0.0, 1.0));
@@ -31,7 +32,8 @@ fn a_ray_hits_the_near_side() {
 #[test]
 fn from_inside_it_hits_the_far_side_and_the_normal_faces_the_ray() {
     let ray = Ray::new(Vec3::new(0.0, 0.0, -5.0), Vec3::new(0.0, 0.0, -1.0));
-    let hit = unit_sphere_ahead().hit(ray, 0.0, INF).unwrap();
+    let ball = unit_sphere_ahead();
+    let hit = ball.hit(ray, 0.0, INF).unwrap();
     assert_eq!(hit.t, 1.0);
     assert_eq!(hit.normal, Vec3::new(0.0, 0.0, 1.0));
     assert!(!hit.front_face);
@@ -58,7 +60,8 @@ fn a_ray_just_inside_the_edge_hits() {
 #[test]
 fn a_ray_that_touches_the_edge_hits() {
     let ray = Ray::new(Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 0.0, -1.0));
-    let hit = unit_sphere_ahead().hit(ray, 0.0, INF).unwrap();
+    let ball = unit_sphere_ahead();
+    let hit = ball.hit(ray, 0.0, INF).unwrap();
     assert_eq!(hit.t, 5.0);
     assert_eq!(hit.normal, Vec3::new(1.0, 0.0, 0.0));
     assert!(hit.front_face);
@@ -67,7 +70,8 @@ fn a_ray_that_touches_the_edge_hits() {
 #[test]
 fn distance_counts_in_lengths_of_the_direction() {
     let ray = Ray::new(Vec3::ZERO, Vec3::new(0.0, 0.0, -2.0));
-    let hit = unit_sphere_ahead().hit(ray, 0.0, INF).unwrap();
+    let ball = unit_sphere_ahead();
+    let hit = ball.hit(ray, 0.0, INF).unwrap();
     assert_eq!(hit.t, 2.0);
     assert_eq!(hit.point, Vec3::new(0.0, 0.0, -4.0));
     assert_eq!(hit.normal.length(), 1.0);
@@ -75,7 +79,8 @@ fn distance_counts_in_lengths_of_the_direction() {
 
 #[test]
 fn a_near_side_before_the_range_leaves_the_far_side() {
-    let hit = unit_sphere_ahead().hit(forward(), 4.5, INF).unwrap();
+    let ball = unit_sphere_ahead();
+    let hit = ball.hit(forward(), 4.5, INF).unwrap();
     assert_eq!(hit.t, 6.0);
     assert!(!hit.front_face);
 }
@@ -172,6 +177,9 @@ fn a_sphere_needs_a_radius_that_is_a_number() {
 #[test]
 fn a_hit_knows_the_material() {
     let glass = Material::glass(1.5);
-    let ball = Object::new(Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0), glass);
-    assert_eq!(ball.hit(forward(), 0.0, INF).unwrap().material, glass);
+    let ball = Object::new(Sphere::new(Vec3::new(0.0, 0.0, -5.0), 1.0), glass.clone());
+    assert_eq!(
+        ball.hit(forward(), 0.0, INF).unwrap().object.material,
+        glass
+    );
 }

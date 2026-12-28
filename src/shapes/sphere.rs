@@ -2,7 +2,9 @@
 
 use crate::bounds::Bounds;
 use crate::ray::Ray;
+use crate::rng::Rng;
 use crate::vec3::Vec3;
+use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sphere {
@@ -48,5 +50,14 @@ impl Sphere {
         let t = [near, far].into_iter().find(|&t| t_min < t && t < t_max)?;
 
         Some((t, (ray.at(t) - self.center).unit()))
+    }
+
+    pub fn area(&self) -> Option<f64> {
+        Some(4.0 * PI * self.radius * self.radius)
+    }
+
+    pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
+        let outward = rng.unit_vector();
+        (self.center + outward * self.radius, outward)
     }
 }

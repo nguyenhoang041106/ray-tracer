@@ -3,6 +3,7 @@
 pub mod bounds;
 pub mod camera;
 pub mod image;
+pub mod lamps;
 pub mod material;
 pub mod object;
 pub mod output;

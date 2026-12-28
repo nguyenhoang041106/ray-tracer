@@ -1,21 +1,27 @@
 use ray_tracer::material::{Material, reflectance};
-use ray_tracer::object::Hit;
+use ray_tracer::object::{Hit, Object};
 use ray_tracer::ray::Ray;
 use ray_tracer::rng::Rng;
+use ray_tracer::shapes::Plane;
 use ray_tracer::vec3::{Color, Vec3};
+use std::sync::LazyLock;
 
 const UP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
 const ORANGE: Color = Vec3::new(0.9, 0.5, 0.1);
 const WHITE: Color = Vec3::new(1.0, 1.0, 1.0);
 
+/// Something to be hit.
+static FLOOR: LazyLock<Object> =
+    LazyLock::new(|| Object::new(Plane::new(Vec3::ZERO, UP), Material::matt(ORANGE)));
+
 /// A flat surface at the origin, met from above.
-fn floor(front_face: bool) -> Hit {
+fn floor(front_face: bool) -> Hit<'static> {
     Hit {
         t: 1.0,
         point: Vec3::ZERO,
         normal: UP,
         front_face,
-        material: Material::matt(ORANGE),
+        object: &FLOOR,
     }
 }
 

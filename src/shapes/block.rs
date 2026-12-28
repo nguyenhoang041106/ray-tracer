@@ -3,6 +3,7 @@
 use super::span::Span;
 use crate::bounds::Bounds;
 use crate::ray::Ray;
+use crate::rng::Rng;
 use crate::vec3::Vec3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,5 +78,30 @@ impl Block {
         }
         let (t, outward, _) = inside.first(0.0, t_min, t_max)?;
         Some((t, outward))
+    }
+
+    /// The sizes of the two sides across each axis together.
+    fn pairs(&self) -> [f64; 3] {
+        let [x, y, z] = self.half;
+        [8.0 * y * z, 8.0 * x * z, 8.0 * x * y]
+    }
+
+    pub fn area(&self) -> Option<f64> {
+        Some(self.pairs().iter().sum())
+    }
+
+    pub fn random_point(&self, rng: &mut Rng) -> (Vec3, Vec3) {
+        let [x, y, z] = self.pairs();
+        let place = rng.unit() * (x + y + z);
+        let across = usize::from(place >= x) + usize::from(place >= x + y);
+        let mut point = self.center;
+        for (axis, half) in self.axes.into_iter().zip(self.half) {
+            point += axis * half * (2.0 * rng.unit() - 1.0);
+        }
+        // Move the point to the side, wherever it was across it.
+        let out = if rng.unit() < 0.5 { 1.0 } else { -1.0 };
+        let outward = self.axes[across] * out;
+        let height = (point - self.center).dot(outward);
+        (point + outward * (self.half[across] - height), outward)
     }
 }

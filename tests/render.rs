@@ -175,11 +175,11 @@ fn a_ray_may_bounce_as_often_as_allowed() {
 #[test]
 fn a_ball_casts_a_shadow_on_the_ground() {
     let matt = Material::matt(WHITE * 0.5);
-    let ground = ball(Vec3::new(0.0, -1001.0, -5.0), 1000.0, matt);
+    let ground = ball(Vec3::new(0.0, -1001.0, -5.0), 1000.0, matt.clone());
     let ball = ball(Vec3::new(0.0, 0.0, -5.0), 1.0, matt);
     // Right beside the place where the ball touches the ground.
     let ray = Ray::new(Vec3::ZERO, Vec3::new(0.3, -1.0, -4.5));
-    let open = look(&in_even_light(vec![ground]), ray, 50, 5_000);
+    let open = look(&in_even_light(vec![ground.clone()]), ray, 50, 5_000);
     let shaded = look(&in_even_light(vec![ground, ball]), ray, 50, 5_000);
     assert_close(open, WHITE * 0.5, 1e-9);
     assert!(shaded.x < 0.4, "{shaded:?}");
@@ -353,7 +353,10 @@ fn in_even_light_every_solid_shows_its_colour_and_glass_none() {
         (Material::matt(ORANGE), ORANGE),
         (Material::glass(1.5), WHITE),
     ] {
-        for solid in [Object::new(turned, material), Object::new(cone, material)] {
+        for solid in [
+            Object::new(turned, material.clone()),
+            Object::new(cone, material),
+        ] {
             let world = in_even_light(vec![solid]);
             for x in [-0.08, 0.0, 0.1] {
                 // Light can go round and round in a glass block for long.

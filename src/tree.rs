@@ -37,7 +37,7 @@ enum Content {
     Halves { axis: usize, upper: usize },
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct Item {
     /// Its place in the list that the tree was made from.
     number: usize,
@@ -45,7 +45,6 @@ struct Item {
 }
 
 /// While the tree is made: a thing, the box around it and its middle.
-#[derive(Clone, Copy)]
 struct Boxed {
     item: Item,
     bounds: Bounds,
@@ -60,8 +59,9 @@ impl Tree {
         let mut tree = Tree::default();
         let mut boxed = Vec::new();
         for (number, object) in objects.into_iter().enumerate() {
+            let bounds = object.bounds();
             let item = Item { number, object };
-            match object.bounds() {
+            match bounds {
                 Some(bounds) => boxed.push(Boxed {
                     item,
                     bounds: bounds.with_margin(),
@@ -74,6 +74,16 @@ impl Tree {
             tree.add(&mut boxed, 0);
         }
         tree
+    }
+
+    /// All things that have an end, in an order of the tree's own.
+    pub fn objects(&self) -> impl Iterator<Item = &Object> {
+        self.items.iter().map(|item| &item.object)
+    }
+
+    /// One of those things, by its place in that order.
+    pub fn object(&self, place: usize) -> &Object {
+        &self.items[place].object
     }
 
     /// Adds a group of things and all its smaller groups.
@@ -94,7 +104,8 @@ impl Tree {
             },
         });
         if cut == 0 {
-            self.items.extend(group.iter().map(|boxed| boxed.item));
+            self.items
+                .extend(group.iter().map(|boxed| boxed.item.clone()));
             return;
         }
         sort(group, axis);
@@ -109,7 +120,7 @@ impl Tree {
 
     /// The first thing that the ray meets between `t_min` and `t_max`. Where
     /// two meet it in the same place, the one that was first in the list.
-    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit> {
+    pub fn hit(&self, ray: Ray, t_min: f64, t_max: f64) -> Option<Hit<'_>> {
         let mut found = None;
         for item in &self.endless {
             try_item(item, ray, t_min, t_max, &mut found);
