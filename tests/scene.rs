@@ -321,11 +321,32 @@ fn mistakes_are_named_with_their_line() {
         (ball("radius 1e10"), 3, "1e10"),
         (ball("radius 1e-10"), 3, "1e-10"),
         (ball("radius 1\n    center 1 2"), 4, "3 numbers"),
+        (ball("radius 1\n    center"), 4, "3 numbers"),
+        (of("block\n size 1"), 3, "3 numbers"),
+        (of("block\n size"), 3, "3 numbers"),
+        (of("block\n size 1 1"), 3, "3 numbers"),
+        (of("block\n size 1 1 1\n turn 0 1 0"), 4, "1 number"),
+        ("camera\n    view".into(), 2, "1 number"),
+        ("material it glass\n    index".into(), 2, "1 number"),
+        (ball("radius 1.1e9"), 3, "1e9 is the most"),
+        (ball("radius 0.9e-9"), 3, "1e-9 is the least"),
+        (ball("radius 0.9e-9"), 3, "too close to 0"),
         (ball("radius 0"), 3, "above 0"),
         (ball("radius -1"), 3, "above 0"),
         // Settings.
         ("picture\n    size 100".into(), 2, "whole number"),
-        ("picture\n    size 0 100".into(), 2, "above 0"),
+        (
+            "picture\n    size 0 100".into(),
+            2,
+            "the width and the height must be above 0",
+        ),
+        (
+            "picture\n    size 100 0".into(),
+            2,
+            "the width and the height must be above 0",
+        ),
+        ("picture\n    size 1 100000001".into(), 2, "too large"),
+        ("picture\n    size 100000001 1".into(), 2, "too large"),
         ("picture\n    size 1.5 100".into(), 2, "\"1.5\""),
         ("picture\n    size 20000 20000".into(), 2, "too large"),
         ("picture\n    rays 0".into(), 2, "above 0"),
@@ -395,6 +416,7 @@ fn mistakes_are_named_with_their_line() {
         (of("quad\n corner 0 0 0\n right 1 2 0"), 2, "up"),
         (of("triangle\n a 0 0 0\n b 1 1 1\n c 2 2 2"), 2, "in line"),
         (of("triangle\n a 0 0 0\n b 0 0 0\n c 2 2 2"), 2, "in line"),
+        (of("triangle\n a 0 1 0\n b 1 1 0\n c 5 1 0"), 2, "in line"),
         (of("block\n center 0 0 0\n size 1 0 1"), 4, "above 0"),
         (
             of("block\n center 0 0 0\n size 1 1 1\n turn 0 0 0 9"),
@@ -572,4 +594,25 @@ fn the_example_in_the_guide_can_be_read() {
     let example = guide.split("```").find(|part| part.contains("\ncamera\n"));
     let scene = Scene::read(example.unwrap(), Path::new("")).unwrap();
     assert_eq!(scene.objects.len(), 3);
+}
+
+/// The least and the most that is allowed.
+#[test]
+fn numbers_at_the_limits_can_be_used() {
+    for text in [
+        "picture\n size 1 1",
+        "picture\n size 100000000 1",
+        "picture\n size 1 100000000",
+        "camera\n focus 1000000000",
+        "camera\n focus 0.000000001",
+        // The corners are in line with the origin, but not with each other.
+        "material it glass\ntriangle\n a 1 0 0\n b 0 0 1\n c 1 0 1\n material it",
+        "material it glass\ntriangle\n a 1 0 0\n b -1 1 0\n c 1 -1 0\n material it",
+        "material it glass\ncone\n bottom 0 0 0\n top 0 1 0\n radius 1\n top_radius 1\n material it",
+        "material it glass\ncone\n bottom 0 0 0\n top 0 1 0\n radius 0\n top_radius 1\n material it",
+    ] {
+        if let Err(error) = read(text) {
+            panic!("{error} in\n{text}");
+        }
+    }
 }
