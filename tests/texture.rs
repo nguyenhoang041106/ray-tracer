@@ -207,6 +207,10 @@ fn each_shape_has_its_own_way_to_carry_a_picture() {
     // All of the upper edge is at the top.
     assert_eq!(sphere.picture_place(center + UP * 2.0, UP).1, 1.0);
     assert_eq!(sphere.picture_place(center - UP * 2.0, -UP).1, 0.0);
+    // Also where rounding makes a direction longer than 1.
+    let long = UP * (1.0 + f64::EPSILON);
+    assert_eq!(sphere.picture_place(center + UP * 2.0, long).1, 1.0);
+    assert_eq!(sphere.picture_place(center - UP * 2.0, -long).1, 0.0);
 
     // Flat shapes along their first two sides.
     let (corner, a, b) = (v(1.0, 2.0, 3.0), v(2.0, 0.0, 0.0), v(1.0, 3.0, 0.0));
@@ -227,14 +231,14 @@ fn each_shape_has_its_own_way_to_carry_a_picture() {
     near(plane(RIGHT), v(9.0, 2.5, -3.0), RIGHT, (3.0, 2.5));
 
     // A whole picture on each side of a block.
-    let block = Shape::from(Block::new(center, v(2.0, 4.0, 6.0)));
+    let block = Shape::from(Block::new(center, v(1.0, 4.0, 6.0)));
     let at = |x, y, z| center + v(x, y, z);
-    near(block, at(0.5, 1.0, 3.0), FRONT, (0.75, 0.75));
-    near(block, at(0.5, 1.0, -3.0), -FRONT, (0.25, 0.75));
-    near(block, at(1.0, 1.0, 1.5), RIGHT, (0.25, 0.75));
-    near(block, at(-1.0, 1.0, 1.5), -RIGHT, (0.75, 0.75));
-    near(block, at(0.5, 2.0, 1.5), UP, (0.75, 0.25));
-    near(block, at(0.5, -2.0, 1.5), -UP, (0.75, 0.75));
+    near(block, at(0.25, 1.0, 3.0), FRONT, (0.75, 0.75));
+    near(block, at(0.25, 1.0, -3.0), -FRONT, (0.25, 0.75));
+    near(block, at(0.5, 1.0, 1.5), RIGHT, (0.25, 0.75));
+    near(block, at(-0.5, 1.0, 1.5), -RIGHT, (0.75, 0.75));
+    near(block, at(0.25, 2.0, 1.5), UP, (0.75, 0.25));
+    near(block, at(0.25, -2.0, 1.5), -UP, (0.75, 0.75));
 
     // Around a cylinder, and a round piece on each end.
     let cylinder = Shape::from(Cone::cylinder(center, center + UP * 4.0, 2.0));
