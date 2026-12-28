@@ -555,3 +555,21 @@ fn the_scenes_that_come_with_the_program_can_be_read() {
     names.sort();
     assert_eq!(names, ["room", "shapes"]);
 }
+
+/// Some editors on Windows put an invisible mark at the start of a file and
+/// end lines in two characters.
+#[test]
+fn files_from_windows_can_be_read() {
+    let text = "\u{feff}picture\r\n    rays 7\r\n\r\ncamera\r\n    view 20\r\n";
+    let scene = Scene::read(text, Path::new("")).unwrap();
+    assert_eq!(scene.settings.samples, 7);
+    assert_eq!(scene.view.vertical_fov, 20.0);
+}
+
+#[test]
+fn the_example_in_the_guide_can_be_read() {
+    let guide = include_str!("../README.md");
+    let example = guide.split("```").find(|part| part.contains("\ncamera\n"));
+    let scene = Scene::read(example.unwrap(), Path::new("")).unwrap();
+    assert_eq!(scene.objects.len(), 3);
+}

@@ -58,7 +58,8 @@ impl Scene {
     /// The names of pictures in the text start from the folder. An error
     /// begins with the number of the line that it is about.
     pub fn read(text: &str, folder: &Path) -> Result<Scene, String> {
-        let blocks = blocks(text)?;
+        // Some editors put an invisible mark in front.
+        let blocks = blocks(text.trim_start_matches('\u{feff}'))?;
         // The materials first, so that they can stand anywhere in the file.
         let mut pictures = Pictures {
             folder,
